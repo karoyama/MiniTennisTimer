@@ -9,7 +9,10 @@
   <link rel="apple-touch-icon" href="apple-touch-icon-180x180.png">
   <style>
     .timer-wrap { max-width: 540px; margin: auto; padding: 16px; }
-    .timer-wrap h1 { font-size: clamp(1.55rem, 6vw, 2.3rem); margin: 0 0 15px; }
+    .timer-wrap h1 { display: block; font-family: system-ui, -apple-system, sans-serif; font-size: clamp(1.65rem, 6.4vw, 2.65rem); font-weight: 850; font-style: italic; line-height: 1.05; letter-spacing: -.045em; margin: 4px 0 18px; color: #17212d; padding-bottom: 13px; border-bottom: 3px solid #1769b3; }
+    .timer-wrap h1 span { color: #1769b3; white-space: nowrap; }
+    .timer-wrap h1 .timer-word { color: #17212d; }
+
     #counter { display: block; font-size: clamp(4rem, 20vw, 7rem); font-weight: bold; font-variant-numeric: tabular-nums; line-height: 1.15; background: #f6f8fa; color: #17212d; border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px 0; }
     #counter[data-phase="interval"] { background: #fff2c6; color: #744a00; border-color: #efb43b; }
     #phase { font-size: 1.15rem; font-weight: bold; margin: 10px 0; min-height: 1.6em; }
@@ -36,7 +39,7 @@
 </head>
 <body class="text-center">
   <main class="timer-wrap">
-    <h1>Mini-Tennis Timer</h1>
+    <h1><span>MINI-TENNIS</span> <span class="timer-word">TIMER</span></h1>
     <output id="counter" aria-label="残り時間">0:00</output>
     <p id="phase" role="status">停止中</p>
     <div class="timer-buttons">
@@ -58,7 +61,7 @@
     <p class="status" id="wake-status" role="status">タイマー開始時に画面点灯を維持します。</p>
     <p class="status">リピート：終了音 → 10秒休憩 → 次の計測（開始音なし）</p>
   </main>
-  <footer class="bg-info py-3"><p class="text-secondary mb-0">Copyright 2019 STG yk</p></footer>
+  <footer class="bg-info py-3"><p class="text-secondary mb-0">Copyright 2026 STG YK</p></footer>
   <script>
     'use strict';
     const el = id => document.getElementById(id);
