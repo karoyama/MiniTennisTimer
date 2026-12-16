@@ -49,10 +49,10 @@
         <a class="nav" href="./">← タイマー</a>
       </div>
       <div class="selector">
-        <label for="team-count">チーム数</label>
-        <select id="team-count"><option value="">チーム数を選択</option></select>
+        <label for="team-count">ペア数</label>
+        <select id="team-count"><option value="">ペア数を選択</option></select>
       </div>
-      <p class="team-note">リストにないチーム数の場合は、1つ多いチーム数の対戦表をご利用ください。</p>
+      <p class="team-note">リストにないペア数の場合は、1つ多いペア数の対戦表をご利用ください。</p>
       <div class="selection" id="selection" hidden>
         <div id="current" aria-live="polite">未選択</div>
         <button class="small" id="jump" type="button" disabled>選択位置へ</button>
@@ -60,8 +60,8 @@
       </div>
       <p id="storageWarning" role="status" hidden>このブラウザでは選択を保存できません。</p>
     </header>
-    <p id="empty">チーム数を選択してください。</p>
-    <div id="table-heading" class="list-heading" hidden><span>試合番号</span><span>対戦チーム</span><span>状態</span></div>
+    <p id="empty">ペア数を選択してください。</p>
+    <div id="table-heading" class="list-heading" hidden><span>試合番号</span><span>対戦ペア</span><span>状態</span></div>
     <ol class="match-list" id="match-list" aria-label="対戦一覧"></ol>
     <footer>Copyright <span id="year"></span> STG YK</footer>
   </main>
@@ -161,7 +161,7 @@
     for (const count of Object.keys(MATCHES).sort((a,b)=>Number(a)-Number(b))) {
       const option = document.createElement('option');
       option.value = count;
-      option.textContent = `${count}チーム`;
+      option.textContent = `${count}ペア`;
       teamSelect.append(option);
     }
     restore();
