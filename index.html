@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-8KkmrrpLnE9jfdh7lG2fv8DYpD2THlKan9adNBJLpAY=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-QHazZ7IpMdrKbZkTEa20WfuvB2jGuIPw1YQ5Y2Q2xHs=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -143,7 +143,7 @@
       </div>
       <p id="match-alert" role="status" hidden></p>
       <p id="match-return-warning" class="return-warning" role="alert" hidden></p>
-      <p class="browser-note">タイマー動作中は他のアプリに切り替えないでください。</p>
+      <p id="match-browser-note" class="browser-note" hidden>タイマー動作中は他のアプリに切り替えないでください。</p>
       <div class="selector">
         <label for="team-count">ペア数</label>
         <select id="team-count"><option value="">ペア数を選択</option></select>
@@ -316,6 +316,7 @@
       el('match-phase').textContent = el('phase').textContent;
       el('match-clock').dataset.phase = phase;
       el('match-stop').hidden = phase === 'idle';
+      el('match-browser-note').hidden = phase === 'idle';
     }
     function stopTimer(cancelSound = true) {
       clearInterval(ticker);
