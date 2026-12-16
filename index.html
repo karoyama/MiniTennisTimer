@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
+  <!-- Google Analytics 4: direct Google tag, no GTM container. -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-WX5BK24K2T"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-WX5BK24K2T', {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
+  </script>
+
   <link rel="stylesheet" href="theme_yam.css">
   <link rel="icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="apple-touch-icon-180x180.png">
@@ -36,6 +48,8 @@
     #volume { flex: 1; min-width: 0; accent-color: #1768a3; }
     #volume-value { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
     .status { font-size: .85rem; margin: 8px 0 0; color: #465460; }
+    .analytics-note { margin: 8px auto 0; padding: 0 12px; font-size: .75rem; line-height: 1.5; text-align: center; color: #465460; }
+    .analytics-note a { color: inherit; text-decoration: underline; }
     .browser-note { margin: 10px 0 0; padding: 9px 10px; border: 1px solid #eed391; border-radius: 7px; background: #fff7df; color: #644600; font-size: .8rem; line-height: 1.45; text-align: left; }
     #sound-status.warning, #wake-status.warning { color: #a32919; font-weight: bold; }
   
@@ -109,7 +123,7 @@
     <p class="status">リピート：終了音 → 10秒休憩 → 次の計測（開始音なし）</p>
     <p class="browser-note">計測中はこのページを表示したままにしてください。別アプリへの切り替えや画面ロックで終了音が鳴らない場合があります。ブラウザを閉じると計測は停止します。</p>
   </main>
-  <footer id="timer-footer" class="bg-info py-3"><p class="text-secondary mb-0">Copyright <span id="copyright-year">2026</span> STG YK</p></footer>
+  <footer id="timer-footer" class="bg-info py-3"><p class="text-secondary mb-0">Copyright <span id="copyright-year">2026</span> STG YK</p><p class="analytics-note">利用状況の把握のためGoogle Analyticsを使用しています。<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a></p></footer>
   <main id="match-view" class="wrap" hidden>
     <header class="top" id="header">
       <div class="title-row">
@@ -140,12 +154,16 @@
     <p id="empty">ペア数を選択してください。</p>
     <div id="table-heading" class="list-heading" hidden><span>試合番号</span><span>対戦ペア</span><span>状態</span></div>
     <ol class="match-list" id="match-list" aria-label="対戦一覧"></ol>
-    <footer>Copyright <span id="year"></span> STG YK</footer>
+    <footer>Copyright <span id="year"></span> STG YK<p class="analytics-note">利用状況の把握のためGoogle Analyticsを使用しています。<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a></p></footer>
   </main>
   <script>
     'use strict';
     const el = id => document.getElementById(id);
     el('copyright-year').textContent = new Date().getFullYear();
+    // Analytics must never block or interrupt the timer.
+    function trackUsage(name, params = {}) {
+      try { if (typeof window.gtag === 'function') window.gtag('event', name, params); } catch (_) {}
+    }
     const INTERVAL_MS = 10000;
     let phase = 'idle', duration = 0, repeat = false, deadline = 0, ticker = null;
     let wakeLock = null, wakePending = false, retryWakeAt = 0;
@@ -341,6 +359,8 @@
       keepAwake();
       render(seconds);
       ticker = setInterval(tick, 100);
+      const minutes = seconds / 60;
+      trackUsage('timer_start_' + (repeating ? 'repeat_' : '') + minutes + 'min', {timer_minutes: minutes, repeat_mode: repeating ? 'repeat' : 'once'});
     }
     document.querySelectorAll('[data-seconds]').forEach(button => {
       button.addEventListener('click', () => startTimer(Number(button.dataset.seconds), button.hasAttribute('data-repeat')));
@@ -456,7 +476,7 @@
     }
     restore();
     teamSelect.value = currentTeam;
-    teamSelect.addEventListener('change', () => { currentTeam = teamSelect.value; save(); render(true); });
+    teamSelect.addEventListener('change', () => { currentTeam = teamSelect.value; save(); render(true); if (Object.hasOwn(MATCHES, currentTeam)) trackUsage('pair_count_' + currentTeam, {pair_count: Number(currentTeam)}); });
     el('jump').addEventListener('click', scrollToSelected);
     el('clear').addEventListener('click', () => {
       if (!selectedButton) return;
@@ -484,6 +504,7 @@
       document.body.classList.toggle('match-mode', showMatches);
       document.title = showMatches ? 'ミニテニス対戦表' : 'Mini-Tennis Timer';
       activeView = next;
+      trackUsage(showMatches ? 'view_matches' : 'view_timer');
       requestAnimationFrame(() => {
         if (activeView !== next) return;
         window.scrollTo({top: showMatches && previousMatchScroll !== null ? previousMatchScroll : 0, behavior: 'instant'});
