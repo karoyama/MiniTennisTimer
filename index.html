@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-mMkpqVBVBjjWjPJGz9Gff+xq6dKO05A6ZrDaqb9YtH0=' https://www.googletagmanager.com; style-src 'self' 'sha256-RSAWxUaON/JJmEjHkfSpSir39pKfRk5aVfQMTNS6txk='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-8KkmrrpLnE9jfdh7lG2fv8DYpD2THlKan9adNBJLpAY=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -53,6 +53,7 @@
     .analytics-note { margin: 4px auto 0; padding: 0 12px; font-size: .6875rem; line-height: 1.4; text-align: center; color: #465460; }
     .analytics-note a { color: inherit; text-decoration: underline; }
     .browser-note { margin: 10px 0 0; padding: 9px 10px; border: 1px solid #eed391; border-radius: 7px; background: #fff7df; color: #644600; font-size: .8rem; line-height: 1.45; text-align: left; }
+    .return-warning { margin: 8px 0; padding: 8px 10px; border: 1px solid #e1a8a8; border-radius: 7px; background: #fff1f1; color: #9b281d; font-size: .85rem; font-weight: bold; line-height: 1.4; text-align: left; }
     #sound-status.warning, #wake-status.warning { color: #a32919; font-weight: bold; }
   
     #match-view button, #match-view select, #match-view a { font: inherit; }
@@ -105,6 +106,7 @@
     <a class="match-link" href="#matches">対戦表を開く →</a>
     <output id="counter" aria-label="残り時間">0:00</output>
     <p id="phase" role="status">停止中</p>
+    <p id="timer-return-warning" class="return-warning" role="alert" hidden></p>
     <div class="timer-buttons">
       <button type="button" class="btn timer-once btn-lg" data-seconds="60">1分</button>
       <button type="button" class="btn timer-rare btn-lg" data-seconds="300">5分</button>
@@ -140,6 +142,7 @@
         <button type="button" id="match-stop" class="small" hidden>停止</button>
       </div>
       <p id="match-alert" role="status" hidden></p>
+      <p id="match-return-warning" class="return-warning" role="alert" hidden></p>
       <p class="browser-note">タイマー動作中は他のアプリに切り替えないでください。</p>
       <div class="selector">
         <label for="team-count">ペア数</label>
@@ -168,6 +171,7 @@
     }
     const INTERVAL_MS = 10000;
     let phase = 'idle', duration = 0, repeat = false, deadline = 0, ticker = null;
+    let awayAlarmDeadline = null;
     let wakeLock = null, wakePending = false, retryWakeAt = 0;
     let audioContext = null, gain = null, alarmBuffer = null, audioSource = null;
     let fallbackTone = null;
@@ -348,7 +352,19 @@
         if (!wakeLock && now >= retryWakeAt) keepAwake();
       }
     }
+    function showReturnWarning(message = '') {
+      for (const id of ['timer-return-warning', 'match-return-warning']) {
+        const note = el(id);
+        note.textContent = message;
+        note.hidden = !message;
+      }
+    }
+    function clearReturnWarning() {
+      awayAlarmDeadline = null;
+      showReturnWarning();
+    }
     function startTimer(seconds, repeating) {
+      clearReturnWarning();
       stopAlarm();
       clearInterval(ticker);
       duration = seconds * 1000;
@@ -367,10 +383,21 @@
     document.querySelectorAll('[data-seconds]').forEach(button => {
       button.addEventListener('click', () => startTimer(Number(button.dataset.seconds), button.hasAttribute('data-repeat')));
     });
-    el('reset').addEventListener('click', () => stopTimer());
-    el('match-stop').addEventListener('click', () => stopTimer());
+    function manualStop() { clearReturnWarning(); stopTimer(); }
+    el('reset').addEventListener('click', manualStop);
+    el('match-stop').addEventListener('click', manualStop);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && phase !== 'idle') { retryWakeAt = 0; keepAwake(); unlockAudio(); tick(); }
+      if (document.hidden) {
+        if (phase !== 'idle') awayAlarmDeadline = phase === 'interval' ? deadline + duration : deadline;
+        return;
+      }
+      if (awayAlarmDeadline !== null) {
+        showReturnWarning(Date.now() >= awayAlarmDeadline
+          ? '画面を離れている間に終了音が鳴らなかった可能性があります。'
+          : '画面を離れていました。タイマーの状態と終了音をご確認ください。');
+        awayAlarmDeadline = null;
+      }
+      if (phase !== 'idle') { retryWakeAt = 0; keepAwake(); unlockAudio(); tick(); }
     });
     document.addEventListener('pointerdown', () => {
       if (phase !== 'idle') { if (audioContext && audioContext.state !== 'running') unlockAudio(); if (!wakeLock) keepAwake(); }
