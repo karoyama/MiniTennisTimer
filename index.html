@@ -61,10 +61,11 @@
     <p class="status" id="wake-status" role="status">タイマー開始時に画面点灯を維持します。</p>
     <p class="status">リピート：終了音 → 10秒休憩 → 次の計測（開始音なし）</p>
   </main>
-  <footer class="bg-info py-3"><p class="text-secondary mb-0">Copyright 2026 STG YK</p></footer>
+  <footer class="bg-info py-3"><p class="text-secondary mb-0">Copyright <span id="copyright-year">2026</span> STG YK</p></footer>
   <script>
     'use strict';
     const el = id => document.getElementById(id);
+    el('copyright-year').textContent = new Date().getFullYear();
     const INTERVAL_MS = 10000;
     let phase = 'idle', duration = 0, repeat = false, deadline = 0, ticker = null;
     let wakeLock = null, wakePending = false, retryWakeAt = 0;
