@@ -36,6 +36,7 @@
     #volume { flex: 1; min-width: 0; accent-color: #1768a3; }
     #volume-value { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
     .status { font-size: .85rem; margin: 8px 0 0; color: #465460; }
+    .browser-note { margin: 10px 0 0; padding: 9px 10px; border: 1px solid #eed391; border-radius: 7px; background: #fff7df; color: #644600; font-size: .8rem; line-height: 1.45; text-align: left; }
     #sound-status.warning, #wake-status.warning { color: #a32919; font-weight: bold; }
   
     #match-view button, #match-view select, #match-view a { font: inherit; }
@@ -106,6 +107,7 @@
     </section>
     <p class="status" id="wake-status" role="status">タイマー開始時に画面点灯を維持します。</p>
     <p class="status">リピート：終了音 → 10秒休憩 → 次の計測（開始音なし）</p>
+    <p class="browser-note">計測中はこのページを表示したままにしてください。別アプリへの切り替えや画面ロックで終了音が鳴らない場合があります。ブラウザを閉じると計測は停止します。</p>
   </main>
   <footer id="timer-footer" class="bg-info py-3"><p class="text-secondary mb-0">Copyright <span id="copyright-year">2026</span> STG YK</p></footer>
   <main id="match-view" class="wrap" hidden>
@@ -122,6 +124,7 @@
         <button type="button" id="match-stop" class="small" hidden>停止</button>
       </div>
       <p id="match-alert" role="status" hidden></p>
+      <p class="browser-note">計測中はこのページを表示したままにしてください。別アプリへの切り替えや画面ロックで終了音が鳴らない場合があります。ブラウザを閉じると計測は停止します。</p>
       <div class="selector">
         <label for="team-count">ペア数</label>
         <select id="team-count"><option value="">ペア数を選択</option></select>
