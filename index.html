@@ -18,6 +18,8 @@
     #reset { grid-column: 1 / -1; }
     .timer-buttons .timer-once { background: #1769b3; border-color: #1769b3; color: #fff; }
     .timer-buttons .timer-once:hover, .timer-buttons .timer-once:active { background: #11558e; border-color: #11558e; color: #fff; }
+    .timer-buttons .timer-rare { background: #e3e7eb; border-color: #c1c9d0; color: #364152; }
+    .timer-buttons .timer-rare:hover, .timer-buttons .timer-rare:active { background: #d2d8de; border-color: #aab5c0; color: #263444; }
     .timer-buttons .timer-repeat { background: #16804b; border-color: #16804b; color: #fff; }
     .timer-buttons .timer-repeat:hover, .timer-buttons .timer-repeat:active { background: #11683c; border-color: #11683c; color: #fff; }
     .timer-buttons #reset { background: #c52d38; border-color: #c52d38; color: #fff; }
@@ -39,7 +41,7 @@
     <p id="phase" role="status">停止中</p>
     <div class="timer-buttons">
       <button type="button" class="btn timer-once btn-lg" data-seconds="60">1分</button>
-      <button type="button" class="btn timer-once btn-lg" data-seconds="300">5分</button>
+      <button type="button" class="btn timer-rare btn-lg" data-seconds="300">5分</button>
       <button type="button" class="btn timer-repeat btn-lg" data-seconds="60" data-repeat>1分リピート</button>
       <button type="button" class="btn timer-repeat btn-lg" data-seconds="120" data-repeat>2分リピート</button>
       <button type="button" id="reset" class="btn btn-lg">リセット / 停止</button>
