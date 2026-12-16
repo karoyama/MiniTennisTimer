@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-ZIPi0Iwh7DAXiVMIaDljKgD36XcSzky7vmpsvy//Ie8=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-JjIwu+Z1pMYLMP/FUqB98IsM3Gms/IxggXDfqOSMtbk=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -414,6 +414,7 @@
     const teamSelect = el('team-count');
     const list = el('match-list');
     let currentTeam = '';
+    let selectedTeam = '';
     let selectedMatch = null;
     let selectedButton = null;
     function validSelection(team, value) {
@@ -423,7 +424,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
         if (saved && typeof saved === 'object') {
-          if (Object.hasOwn(MATCHES, saved.team)) currentTeam = String(saved.team);
+          if (Object.hasOwn(MATCHES, saved.team)) currentTeam = selectedTeam = String(saved.team);
           const value = Object.hasOwn(saved, 'match') ? saved.match : saved.active?.[currentTeam];
           if (validSelection(currentTeam, value)) selectedMatch = value;
           if (Object.hasOwn(saved, 'active')) save();
@@ -432,7 +433,7 @@
     }
     function save() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({team: currentTeam, match: selectedMatch}));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({team: selectedTeam, match: selectedMatch}));
         el('storageWarning').hidden = true;
       } catch (_) { el('storageWarning').hidden = false; }
     }
@@ -442,7 +443,7 @@
       button.querySelector('.marker').textContent = pressed ? '選択中' : '';
     }
     function refreshStatus() {
-      const match = selectedMatch;
+      const match = currentTeam === selectedTeam ? selectedMatch : null;
       const total = MATCHES[currentTeam]?.length || 0;
       el('current').textContent = match ? `第${match}試合 / ${total}` : `全${total}試合・未選択`;
       el('jump').disabled = !match;
@@ -450,6 +451,7 @@
     }
     function selectMatch(index, button) {
       setPressed(selectedButton, false);
+      selectedTeam = currentTeam;
       selectedMatch = index;
       selectedButton = button;
       setPressed(selectedButton, true);
@@ -486,7 +488,7 @@
         const marker = document.createElement('span');
         marker.className = 'marker';
         button.append(no,matchup,marker);
-        const selected = selectedMatch === index;
+        const selected = currentTeam === selectedTeam && selectedMatch === index;
         setPressed(button,selected);
         if (selected) selectedButton = button;
         button.addEventListener('click', () => selectMatch(index,button));
@@ -506,7 +508,7 @@
     }
     restore();
     teamSelect.value = currentTeam;
-    teamSelect.addEventListener('change', () => { currentTeam = teamSelect.value; selectedMatch = null; save(); render(true); if (Object.hasOwn(MATCHES, currentTeam)) trackUsage('pair_count_' + currentTeam, {pair_count: Number(currentTeam)}); });
+    teamSelect.addEventListener('change', () => { currentTeam = teamSelect.value; render(true); if (Object.hasOwn(MATCHES, currentTeam)) trackUsage('pair_count_' + currentTeam, {pair_count: Number(currentTeam)}); });
     el('jump').addEventListener('click', scrollToSelected);
     el('clear').addEventListener('click', () => {
       if (!selectedButton) return;
