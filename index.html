@@ -10,6 +10,8 @@
   <style>
     .timer-wrap { max-width: 540px; margin: auto; padding: 16px; }
     .timer-wrap h1 { display: block; font-family: system-ui, -apple-system, sans-serif; font-size: clamp(1.65rem, 6.4vw, 2.65rem); font-weight: 850; font-style: italic; line-height: 1.05; letter-spacing: -.045em; margin: 4px 0 18px; color: #17212d; padding-bottom: 13px; border-bottom: 3px solid #1769b3; }
+    .match-link { display: block; margin: 0 0 14px; padding: 8px 12px; background: #e8f0fa; border: 1px solid #b6cce2; border-radius: 8px; color: #1769b3; text-decoration: none; font-weight: bold; }
+    .match-link:hover { background: #dae8f7; color: #11558e; text-decoration: none; }
     .timer-wrap h1 span { color: #1769b3; white-space: nowrap; }
     .timer-wrap h1 .timer-word { color: #17212d; }
 
@@ -40,6 +42,7 @@
 <body class="text-center">
   <main class="timer-wrap">
     <h1><span>MINI-TENNIS</span> <span class="timer-word">TIMER</span></h1>
+    <a class="match-link" href="matches.html">対戦表を開く →</a>
     <output id="counter" aria-label="残り時間">0:00</output>
     <p id="phase" role="status">停止中</p>
     <div class="timer-buttons">
