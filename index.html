@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-dk7J37d51Kt+zCzxMwUdfrDPPW/fZqzgmrYEJwYA06o=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-j9P/3S3EnHNwBvYgCNQKEyTxmVB4JGZ5NQSZ8QhnKQg=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -175,6 +175,7 @@
     let wakeLock = null, wakePending = false, retryWakeAt = 0;
     let audioContext = null, gain = null, alarmBuffer = null, audioSource = null;
     let fallbackTone = null;
+    let audioKeepAlive = null;
     let audioNeedsReset = false;
     const alarmURL = './Clock-Alarm02-1(Loop).mp3';
     // Preload the existing alarm; generate a local backup if it cannot be loaded.
@@ -206,8 +207,24 @@
     el('volume').addEventListener('input', changeVolume);
     changeVolume();
 
+    function stopAudioKeepAlive() {
+      if (!audioKeepAlive) return;
+      try { audioKeepAlive.stop(); audioKeepAlive.disconnect(); } catch (_) {}
+      audioKeepAlive = null;
+    }
+    function maintainAudio() {
+      if (!audioContext || !gain || document.hidden || phase === 'idle' || audioKeepAlive) return;
+      // Keep the foreground audio graph active until the alarm, without an audible start sound.
+      const silent = audioContext.createBufferSource();
+      silent.buffer = audioContext.createBuffer(1, Math.max(1, Math.floor(audioContext.sampleRate / 4)), audioContext.sampleRate);
+      silent.loop = true;
+      silent.connect(gain);
+      silent.start();
+      audioKeepAlive = silent;
+    }
     function rebuildAudioContext() {
       stopAlarm();
+      stopAudioKeepAlive();
       const old = audioContext;
       audioContext = null;
       gain = null;
@@ -219,6 +236,7 @@
     function unlockAudio() {
       try {
         if (!audioContext || audioContext.state === 'closed') {
+          stopAudioKeepAlive();
           const AudioContextClass = window.AudioContext || window.webkitAudioContext;
           if (!AudioContextClass) throw new Error('Web Audio unavailable');
           audioContext = new AudioContextClass();
@@ -243,6 +261,11 @@
           });
         }
         const ctx = audioContext;
+        maintainAudio();
+        if (ctx.state === 'running') {
+          status('sound-status', '音声再生準備済み');
+          return Promise.resolve(true);
+        }
         return Promise.race([ctx.resume(), new Promise((_, reject) => setTimeout(() => reject(new Error('audio resume timeout')), 1500))]).then(() => {
           if (audioContext !== ctx) return false;
           if (ctx.state !== 'running') throw new Error('audio not running');
@@ -269,9 +292,9 @@
     async function playAlarm() {
       stopAlarm();
       const generation = soundGeneration;
-      const ready = await Promise.race([unlockAudio(), new Promise(resolve => setTimeout(() => resolve(false), 1500))]);
+      const ready = audioContext?.state === 'running' || await unlockAudio();
       if (generation !== soundGeneration) return;
-      if (!ready) { audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。画面をタップして音を確認してください。', true); return; }
+      if (!ready) { if (phase === 'idle') stopAudioKeepAlive(); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。画面をタップして音を確認してください。', true); return; }
       try {
         if (alarmBuffer) {
           audioSource = audioContext.createBufferSource();
@@ -299,6 +322,7 @@
           status('sound-status', '予備の終了音を使用します。');
         }
       } catch (_) { audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。', true); }
+      finally { if (phase === 'idle') stopAudioKeepAlive(); }
     }
     el('sound-test').addEventListener('click', () => { rebuildAudioContext(); playAlarm(); });
 
@@ -347,7 +371,7 @@
       ticker = null;
       phase = 'idle';
       deadline = 0;
-      if (cancelSound) stopAlarm();
+      if (cancelSound) { stopAlarm(); stopAudioKeepAlive(); }
       releaseWake();
       render(0);
     }
@@ -413,6 +437,7 @@
     el('match-stop').addEventListener('click', manualStop);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        stopAudioKeepAlive();
         if (audioContext) audioNeedsReset = true;
         if (phase !== 'idle') awayAlarmDeadline = phase === 'interval' ? deadline + duration : deadline;
         return;
