@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-j9P/3S3EnHNwBvYgCNQKEyTxmVB4JGZ5NQSZ8QhnKQg=' https://www.googletagmanager.com; style-src 'self' 'sha256-SYHCNGtsynbb8dCMfBQUMi+HOaJotWPJOUXARNRnhc4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-LRUJeyBHQQMxUE58uL1XlRhYBFuxcuFjGi6aIXEo8Ww=' https://www.googletagmanager.com; style-src 'self' 'sha256-3NLKDHwSsMSUc0qEGLt2Jahl44suH1iXgshqeG+6RZE='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -62,6 +62,11 @@
     #match-view .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     #match-view h1 { margin: 0; font-size: clamp(1.3rem, 5.7vw, 1.85rem); color: #1769b3; letter-spacing: -.04em; font-weight: 850; }
     #match-view .nav { text-decoration: none; color: #1769b3; border: 1px solid #b6cce2; border-radius: 8px; padding: 9px 12px; font-size: .9rem; font-weight: 700; white-space: nowrap; background: #fff; }
+    #match-view #match-wake-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; margin-top: 8px; padding: 5px 10px; border: 1px solid #b6cce2; border-radius: 9px; background: #fff; color: #17212d; font-size: .85rem; font-weight: 750; cursor: pointer; }
+    #match-view .wake-toggle { display: flex; align-items: center; gap: 7px; }
+    #match-view .wake-track { display: inline-flex; align-items: center; width: 42px; height: 24px; padding: 3px; border-radius: 20px; background: #64748b; }
+    #match-view .wake-track::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+    #match-view #match-wake-switch[aria-checked="true"] .wake-track { background: #16804b; justify-content: flex-end; }
     #match-view .selector { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
     #match-view label { font-weight: 750; white-space: nowrap; }
     #match-view select { width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px; color: #17212d; background: #fff; border: 1px solid #a6b8c8; border-radius: 9px; font-weight: 700; font-size: 1.08rem; }
@@ -144,6 +149,10 @@
       <p id="match-alert" role="status" hidden></p>
       <p id="match-return-warning" class="return-warning" role="alert" hidden></p>
       <p id="match-browser-note" class="browser-note" hidden>タイマー動作中はLINEなどの他のアプリに切り替えないでください。</p>
+      <button type="button" id="match-wake-switch" role="switch" aria-checked="false" aria-labelledby="match-wake-label">
+        <span id="match-wake-label">画面を常時表示</span>
+        <span class="wake-toggle" aria-hidden="true"><span id="match-wake-value">OFF</span><span class="wake-track"></span></span>
+      </button>
       <div class="selector">
         <label for="team-count">ペア数</label>
         <select id="team-count"><option value="">ペア数を選択</option></select>
@@ -172,7 +181,15 @@
     const INTERVAL_MS = 10000;
     let phase = 'idle', duration = 0, repeat = false, deadline = 0, ticker = null;
     let awayAlarmDeadline = null;
-    let wakeLock = null, wakePending = false, retryWakeAt = 0;
+    let wakeLock = null, wakePending = false, retryWakeAt = 0, wakeRetryTimer = null;
+    let matchKeepAwake = false, pageSuspended = false;
+    const MATCH_WAKE_KEY = 'miniTennisMatchWake.v1';
+    try { matchKeepAwake = localStorage.getItem(MATCH_WAKE_KEY) === '1'; } catch (_) {}
+    function renderMatchWake() {
+      el('match-wake-switch').setAttribute('aria-checked', String(matchKeepAwake));
+      el('match-wake-value').textContent = matchKeepAwake ? 'ON' : 'OFF';
+    }
+    renderMatchWake();
     let audioContext = null, gain = null, alarmBuffer = null, audioSource = null;
     let fallbackTone = null;
     let audioKeepAlive = null;
@@ -326,8 +343,24 @@
     }
     el('sound-test').addEventListener('click', () => { rebuildAudioContext(); playAlarm(); });
 
+    function wantsWake() {
+      return !pageSuspended && !document.hidden &&
+        (phase !== 'idle' || (matchKeepAwake && !el('match-view').hidden));
+    }
+    function cancelWakeRetry() {
+      clearTimeout(wakeRetryTimer);
+      wakeRetryTimer = null;
+    }
+    function scheduleWakeRetry() {
+      cancelWakeRetry();
+      retryWakeAt = Date.now() + 15000;
+      wakeRetryTimer = setTimeout(() => {
+        wakeRetryTimer = null;
+        if (wantsWake()) keepAwake();
+      }, 15000);
+    }
     async function keepAwake() {
-      if (phase === 'idle' || document.hidden || wakeLock || wakePending) return;
+      if (!wantsWake() || wakePending || (wakeLock && !wakeLock.released)) return;
       if (!('wakeLock' in navigator)) {
         status('wake-status', '画面点灯維持に非対応：端末の自動ロックを無効にしてください。', true);
         retryWakeAt = Infinity;
@@ -336,26 +369,53 @@
       wakePending = true;
       try {
         const lock = await navigator.wakeLock.request('screen');
-        if (phase === 'idle' || document.hidden) { await lock.release(); return; }
+        if (!wantsWake()) { lock.release().catch(() => {}); return; }
+        if (lock.released) {
+          status('wake-status', '画面点灯維持が解除されました。再接続します。', true);
+          scheduleWakeRetry();
+          return;
+        }
         wakeLock = lock;
+        cancelWakeRetry();
         status('wake-status', '画面点灯維持中');
         lock.addEventListener('release', () => {
           if (wakeLock !== lock) return;
           wakeLock = null;
-          retryWakeAt = Date.now() + 15000;
-          if (phase !== 'idle') status('wake-status', '画面点灯維持が解除されました。再接続します。', true);
+          if (wantsWake()) {
+            status('wake-status', '画面点灯維持が解除されました。再接続します。', true);
+            scheduleWakeRetry();
+          }
         });
       } catch (_) {
-        retryWakeAt = Date.now() + 15000;
-        status('wake-status', '点灯維持に失敗しました。端末の自動ロック設定を確認してください。', true);
-      } finally { wakePending = false; }
+        if (wantsWake()) {
+          scheduleWakeRetry();
+          status('wake-status', '点灯維持に失敗しました。端末の自動ロック設定を確認してください。', true);
+        }
+      } finally {
+        wakePending = false;
+      }
     }
     function releaseWake() {
+      cancelWakeRetry();
       const lock = wakeLock;
       wakeLock = null;
-      if (lock) lock.release().catch(() => {});
+      if (lock && !lock.released) lock.release().catch(() => {});
       status('wake-status', '画面点灯維持を解除しました。');
     }
+    function syncWake() {
+      if (wantsWake()) {
+        retryWakeAt = 0;
+        keepAwake();
+      } else if (wakeLock || wakePending || wakeRetryTimer !== null || el('wake-status').classList.contains('warning')) {
+        releaseWake();
+      }
+    }
+    el('match-wake-switch').addEventListener('click', () => {
+      matchKeepAwake = !matchKeepAwake;
+      try { localStorage.setItem(MATCH_WAKE_KEY, matchKeepAwake ? '1' : '0'); } catch (_) {}
+      renderMatchWake();
+      syncWake();
+    });
     function render(seconds) {
       el('counter').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
       el('counter').dataset.phase = phase;
@@ -372,7 +432,7 @@
       phase = 'idle';
       deadline = 0;
       if (cancelSound) { stopAlarm(); stopAudioKeepAlive(); }
-      releaseWake();
+      syncWake();
       render(0);
     }
     function tick(now = Date.now()) {
@@ -440,6 +500,7 @@
         stopAudioKeepAlive();
         if (audioContext) audioNeedsReset = true;
         if (phase !== 'idle') awayAlarmDeadline = phase === 'interval' ? deadline + duration : deadline;
+        releaseWake();
         return;
       }
       if (awayAlarmDeadline !== null) {
@@ -448,7 +509,8 @@
           : '画面を離れていました。タイマーの状態と終了音をご確認ください。');
         awayAlarmDeadline = null;
       }
-      if (phase !== 'idle') { retryWakeAt = 0; keepAwake(); unlockAudio(); tick(); }
+      syncWake();
+      if (phase !== 'idle') { unlockAudio(); tick(); }
     });
     document.addEventListener('click', event => {
       if (phase === 'idle' || event.target?.closest?.('[data-seconds], #sound-test')) return;
@@ -458,7 +520,14 @@
       }
       if (!wakeLock) keepAwake();
     });
-    window.addEventListener('pagehide', () => stopTimer());
+    window.addEventListener('pagehide', () => {
+      pageSuspended = true;
+      stopTimer();
+    });
+    window.addEventListener('pageshow', () => {
+      pageSuspended = false;
+      syncWake();
+    });
     render(0);
     const matchPage = (() => {
     'use strict';
@@ -591,6 +660,7 @@
       document.body.classList.toggle('match-mode', showMatches);
       document.title = showMatches ? 'ミニテニス対戦表' : 'Mini-Tennis Timer';
       activeView = next;
+      syncWake();
       trackUsage(showMatches ? 'view_matches' : 'view_timer');
       requestAnimationFrame(() => {
         if (activeView !== next) return;
