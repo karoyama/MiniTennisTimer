@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-1fAHwKqqVnKjUMSwoz0Jfr1eOrcb6PCDnBx327abqsQ=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-vG9mEhZASdF8d/6l96a46GC9Nd2iGIzAiX6ynQw749I=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -550,6 +550,7 @@
     window.addEventListener('pageshow', () => {
       pageSuspended = false;
       syncWake();
+      if (!el('match-view').hidden) matchPage.resumeShare();
     });
     render(0);
     const matchPage = (() => {
@@ -668,15 +669,21 @@
       try {
         const saved = JSON.parse(localStorage.getItem(SHARE_STORAGE_KEY) || 'null');
         if (saved && typeof saved.code === 'string' && /^(?:\d{6}|\d{12})$/.test(saved.code) &&
-            Number.isFinite(saved.expiresAt) && saved.expiresAt > Date.now()) return saved;
+            Number.isFinite(saved.expiresAt)) {
+          // Older versions stored only a deadline (formerly 24h). Verify these rooms
+          // on the server before displaying their number again.
+          const createdAt = Number.isFinite(saved.createdAt) ? saved.createdAt : null;
+          const expiresAt = createdAt === null ? saved.expiresAt : createdAt + ROOM_LIFETIME;
+          if (expiresAt > Date.now()) return {code: saved.code, createdAt, expiresAt};
+        }
         if (saved) localStorage.removeItem(SHARE_STORAGE_KEY);
       } catch (_) {}
       return null;
     }
     let rememberedShare = readRememberedShare();
     let shareStorageFailed = false;
-    function rememberShare(code, expiresAt) {
-      rememberedShare = {code,expiresAt};
+    function rememberShare(code, createdAt) {
+      rememberedShare = {code,createdAt,expiresAt:createdAt + ROOM_LIFETIME};
       try { localStorage.setItem(SHARE_STORAGE_KEY,JSON.stringify(rememberedShare)); shareStorageFailed = false; }
       catch (_) { shareStorageFailed = true; }
     }
@@ -685,6 +692,21 @@
       try { localStorage.removeItem(SHARE_STORAGE_KEY); } catch (_) {}
     }
     const sayShare = message => { el('share-status').textContent = message; };
+    const savedCode = () => Number.isFinite(rememberedShare?.createdAt) ? rememberedShare.code : '';
+    const isPermissionDenied = error => /permission.denied/i.test(String(error?.code || error?.message || error));
+    function expireShareIfNeeded() {
+      if (rememberedShare && rememberedShare.expiresAt <= Date.now()) {
+        leaveShare('共有期限（12時間）が終了しました。');
+        return true;
+      }
+      return false;
+    }
+    function scheduleShareExpiry() {
+      clearTimeout(shareExpiry);
+      if (rememberedShare) shareExpiry = setTimeout(() => {
+        if (!expireShareIfNeeded()) scheduleShareExpiry();
+      }, Math.max(0, rememberedShare.expiresAt - Date.now()));
+    }
     function shareUI() {
       for (const [id,mode,label] of [['share-create','create','共有開始'],['share-join','join','参加']]) {
         const button = el(id);
@@ -750,10 +772,14 @@
         beforeShare = null; teamSelect.value = currentTeam; render(true);
       }
       if (forget) forgetShare();
-      el('share-code').value = rememberedShare?.code || '';
+      el('share-code').value = savedCode();
       shareUI(); sayShare(message);
+      scheduleShareExpiry();
     }
     function applyShared(data) {
+      if (!Number.isFinite(data.createdAt) || data.createdAt + ROOM_LIFETIME <= Date.now()) {
+        leaveShare('共有期限（12時間）が終了しました。'); return;
+      }
       const team = String(data.team);
       if (!Object.hasOwn(MATCHES,team) || (data.match !== 0 && !validSelection(team,data.match))) {
         leaveShare('共有データが不正です。'); return;
@@ -764,24 +790,20 @@
       const scroll = window.scrollY;
       render(!el('match-view').hidden);
       if (el('match-view').hidden) window.scrollTo({top:scroll,behavior:'instant'});
-      clearTimeout(shareExpiry);
-      shareExpiry = setTimeout(() => leaveShare('共有期限が終了しました。'), Math.max(0, data.createdAt + ROOM_LIFETIME - Date.now()));
+      scheduleShareExpiry();
     }
     function resumeShare() {
-      if (connecting || shared || !rememberedShare) return;
-      if (rememberedShare.expiresAt <= Date.now()) {
-        leaveShare('共有期限が終了しました。'); return;
-      }
+      if (expireShareIfNeeded() || connecting || shared || !rememberedShare) return;
       el('share-panel').open = true;
-      el('share-code').value = rememberedShare.code;
+      el('share-code').value = savedCode();
       return connectShare(false, true);
     }
     async function connectShare(create, restoring = false) {
-      if (connecting || shared) return;
-      let code = create ? generateRoom() : el('share-code').value.replace(/[\s-]/g,'');
+      if (expireShareIfNeeded() || connecting || shared) return;
+      let code = create ? generateRoom() : restoring ? rememberedShare?.code || '' :
+        el('share-code').value.replace(/[\s-]/g,'') || rememberedShare?.code || '';
       if (!/^(?:\d{6}|\d{12})$/.test(code)) { sayShare('6桁の共有番号を入力してください。'); return; }
       if (create && !Object.hasOwn(MATCHES,currentTeam)) { sayShare('先にペア数を選択してください。'); return; }
-      const isSavedRoom = !create && rememberedShare?.code === code;
       const attempt = ++generation;
       connecting = true;
       connectingMode = create ? 'create' : 'join';
@@ -811,18 +833,18 @@
         snapshot = await Promise.race([api.get(room),limit]);
         if (attempt !== generation) return;
         const data = snapshot.val();
-        if (!data || typeof data.createdAt !== 'number' || data.createdAt + ROOM_LIFETIME <= Date.now()) {
-          if (isSavedRoom) forgetShare();
-          throw new Error('expired');
+        if (!data || !Number.isFinite(data.createdAt) || data.createdAt + ROOM_LIFETIME <= Date.now()) {
+          leaveShare('共有期限（12時間）が終了したか、共有番号が無効です。');
+          return;
         }
         beforeShare = {currentTeam,selectedTeam,selectedMatch};
         shared = {api,room,code}; connecting = false;
-        rememberShare(code, data.createdAt + ROOM_LIFETIME);
+        rememberShare(code, data.createdAt);
         el('share-code').value = code; shareUI();
         applyShared(data);
         if (!shared) return;
         unsubscribe.push(api.onValue(api.ref(api.db,'.info/connected'), snap => {
-          if (attempt !== generation) return;
+          if (attempt !== generation || expireShareIfNeeded()) return;
           online = snap.val() === true;
           shareUI();
           sayShare(online
@@ -834,12 +856,18 @@
           const value = snap.val();
           if (!value) leaveShare('共有が終了しました。');
           else applyShared(value);
-        }, () => { if (attempt === generation) {
-          const expired = !rememberedShare || rememberedShare.expiresAt <= Date.now();
-          leaveShare(expired ? '共有期限が終了しました。' : '共有に接続できません。参加で再接続してください。', expired);
+        }, error => { if (attempt === generation) {
+          if (expireShareIfNeeded()) return;
+          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。');
+          else leaveShare('共有に接続できません。参加で再接続してください。', false);
         } }));
-      } catch (_) {
+      } catch (error) {
         if (attempt === generation) {
+          if (expireShareIfNeeded()) return;
+          if (!create && isPermissionDenied(error)) {
+            leaveShare('共有期限が終了したか、共有番号が無効です。');
+            return;
+          }
           const canRetry = !!rememberedShare && rememberedShare.expiresAt > Date.now();
           leaveShare(canRetry ? '共有に再接続できません。参加で再試行できます。' : '共有に接続できません。番号・通信状態をご確認ください。', !canRetry);
         }
@@ -853,7 +881,7 @@
       if (duration) refreshFeedbackTimer = setTimeout(() => { status.hidden = true; }, duration);
     }
     async function refreshShared() {
-      if (!shared || refreshing) return;
+      if (expireShareIfNeeded() || !shared || refreshing) return;
       if (!online) { refreshFeedback('再接続を待っています。', 4000); return; }
       const session = shared;
       refreshing = true; shareUI(); refreshFeedback('共有位置を確認中…');
@@ -871,19 +899,26 @@
         }
         applyShared(data);
         if (shared === session) refreshFeedback('共有位置を更新しました。', 3000);
-      } catch (_) {
-        if (shared === session) refreshFeedback('更新できません。通信状態を確認してください。', 5000);
+      } catch (error) {
+        if (shared === session && !expireShareIfNeeded()) {
+          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。');
+          else refreshFeedback('更新できません。通信状態を確認してください。', 5000);
+        }
       } finally {
         clearTimeout(timeout);
         if (shared === session) { refreshing = false; shareUI(); }
       }
     }
     function publishShared(team, match) {
+      if (expireShareIfNeeded()) return true;
       if (!shared) return false;
       if (!online) { sayShare('通信切断中のため変更できません。'); return true; }
       const session = shared;
-      session.api.update(session.room,{team:Number(team),match:match || 0}).catch(() => {
-        if (shared === session) sayShare('変更を保存できませんでした。通信状態を確認してください。');
+      session.api.update(session.room,{team:Number(team),match:match || 0}).catch(error => {
+        if (shared === session && !expireShareIfNeeded()) {
+          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。');
+          else sayShare('変更を保存できませんでした。通信状態を確認してください。');
+        }
       });
       return true;
     }
@@ -892,12 +927,13 @@
     el('share-join').addEventListener('click', () => connectShare(false));
     el('share-leave').addEventListener('click', () => leaveShare());
     el('share-copy').addEventListener('click', async () => {
-      if (!shared) return;
+      if (expireShareIfNeeded() || !shared) return;
       try { await navigator.clipboard.writeText(shared.code); sayShare('共有番号をコピーしました。'); }
       catch (_) { sayShare('共有番号を長押ししてコピーしてください。'); }
     });
-    if (rememberedShare) el('share-code').value = rememberedShare.code;
+    if (rememberedShare) el('share-code').value = savedCode();
     shareUI();
+    scheduleShareExpiry();
     window.addEventListener('online', () => { if (!el('match-view').hidden) resumeShare(); });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && !el('match-view').hidden) resumeShare();
