@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-LRUJeyBHQQMxUE58uL1XlRhYBFuxcuFjGi6aIXEo8Ww=' https://www.googletagmanager.com; style-src 'self' 'sha256-3NLKDHwSsMSUc0qEGLt2Jahl44suH1iXgshqeG+6RZE='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-MeSi1/vNW/oB1KedP3mV+H7PMSE9VJYih2o7tvWQkBI=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-MTwjq4zU2RWOBdxwLTArn2U1OLbxRvYt8UoSVM6tNuk='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -71,10 +71,12 @@
     #match-view label { font-weight: 750; white-space: nowrap; }
     #match-view select { width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px; color: #17212d; background: #fff; border: 1px solid #a6b8c8; border-radius: 9px; font-weight: 700; font-size: 1.08rem; }
     #match-view .team-note { font-size: .82rem; line-height: 1.45; color: #536477; margin: 7px 0 0; }
-    #match-view .selection { display: flex; align-items: center; gap: 8px; background: #e8f0fa; border-radius: 9px; margin-top: 9px; padding: 9px 10px; }
+    #match-view .selection { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 8px; background: #e8f0fa; border-radius: 9px; margin-top: 9px; padding: 9px 10px; }
     #match-view #current { font-weight: 780; flex: 1; font-variant-numeric: tabular-nums; min-width: 0; }
     #match-view .small { min-height: 40px; font-size: .85rem; font-weight: 700; border: 1px solid #b9c6d3; border-radius: 7px; background: white; color: #20476c; padding: 8px 9px; white-space: nowrap; }
     #match-view .small:disabled { opacity: .45; }
+    #match-view .match-navigation { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #match-view .match-navigation .small { background: #1769b3; border-color: #1769b3; color: white; }
     #match-view #storageWarning { margin: 8px 0 0; color: #9b281d; font-size: .8rem; }
     [hidden] { display: none !important; }
     #match-view .list-heading { display: grid; grid-template-columns: 4.1rem 1fr 4rem; gap: 8px; text-align: center; color: #4c5b6a; font-size: .8rem; font-weight: 700; padding: 11px 10px 5px; }
@@ -157,11 +159,21 @@
         <label for="team-count">ペア数</label>
         <select id="team-count"><option value="">ペア数を選択</option></select>
       </div>
-      <p class="team-note">リストにないペア数の場合は、1つ多いペア数の対戦表をご利用ください。</p>
+      <details id="share-panel">
+        <summary>対戦表を共有</summary>
+        <p><label for="share-code">共有番号（6桁）</label> <input id="share-code" type="text" inputmode="numeric" autocomplete="off" maxlength="16" size="14"></p>
+        <p><button type="button" class="small" id="share-create">共有開始</button> <button type="button" class="small" id="share-join">参加</button> <button type="button" class="small" id="share-copy" hidden>番号コピー</button> <button type="button" class="small" id="share-leave" hidden>共有終了</button></p>
+        <p id="share-status" role="status">共有番号を知る全員が変更できます（24時間有効）。共有時のみFirebaseに匿名IDと対戦位置を送信します。</p>
+      </details>
+      <p class="team-note">ない場合は1つ多いペア数を選択。</p>
       <div class="selection" id="selection" hidden>
         <div id="current" aria-live="polite">未選択</div>
         <button class="small" id="jump" type="button" disabled>選択位置へ</button>
         <button class="small" id="clear" type="button" disabled>選択解除</button>
+        <div class="match-navigation">
+          <button class="small" id="match-prev" type="button" disabled>← 戻る</button>
+          <button class="small" id="match-next" type="button" disabled>進む →</button>
+        </div>
       </div>
       <p id="storageWarning" role="status" hidden>このブラウザでは選択を保存できません。</p>
     </header>
@@ -572,8 +584,11 @@
       el('current').textContent = match ? `第${match}試合 / ${total}` : `全${total}試合・未選択`;
       el('jump').disabled = !match;
       el('clear').disabled = !match;
+      el('match-prev').disabled = !match || match <= 1;
+      el('match-next').disabled = !total || (match !== null && match >= total);
     }
     function selectMatch(index, button) {
+      if (publishShared(currentTeam,index)) return;
       setPressed(selectedButton, false);
       selectedTeam = currentTeam;
       selectedMatch = index;
@@ -581,6 +596,15 @@
       setPressed(selectedButton, true);
       refreshStatus();
       save();
+    }
+    function moveMatch(step) {
+      const current = currentTeam === selectedTeam ? selectedMatch : null;
+      const target = (current || 0) + step;
+      if (!validSelection(currentTeam,target)) return;
+      const button = list.children[target - 1]?.querySelector('.match');
+      if (!button) return;
+      selectMatch(target,button);
+      if (!shared) requestAnimationFrame(scrollToSelected);
     }
     function scrollToSelected() {
       if (!selectedButton) return;
@@ -624,6 +648,145 @@
       if (restorePosition && selectedButton) requestAnimationFrame(scrollToSelected);
       else window.scrollTo({top:0,behavior:'instant'});
     }
+    // Sharing is optional. Load Firebase only on an explicit create/join action.
+    let shared = null, connecting = false, online = false, generation = 0, unsubscribe = [], beforeShare = null;
+    let firebasePromise = null, shareExpiry = null;
+    const ROOM_LIFETIME = 86400000;
+    const sayShare = message => { el('share-status').textContent = message; };
+    function shareUI() {
+      el('share-create').disabled = connecting || !!shared;
+      el('share-join').disabled = connecting || !!shared;
+      el('share-code').disabled = connecting;
+      el('share-code').readOnly = !!shared;
+      el('share-leave').hidden = !shared;
+      el('share-copy').hidden = !shared;
+    }
+    async function firebase() {
+      if (!firebasePromise) firebasePromise = (async () => {
+        const base = 'https://www.gstatic.com/firebasejs/13.5.1/';
+        const [appApi, authApi, dbApi] = await Promise.all([
+          import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')
+        ]);
+        dbApi.forceWebSockets();
+        const app = appApi.initializeApp({
+          apiKey: 'AIzaSyAUU5YD6acsHkdV5dxseC-8kDd6EKubJWE',
+          authDomain: 'minitennistimer.firebaseapp.com',
+          databaseURL: 'https://minitennistimer-default-rtdb.asia-southeast1.firebasedatabase.app',
+          projectId: 'minitennistimer',
+          appId: '1:567893400734:web:97b179db6b77c57dddef8f'
+        });
+        const auth = authApi.initializeAuth(app, {persistence: authApi.browserLocalPersistence});
+        await auth.authStateReady();
+        if (!auth.currentUser) await authApi.signInAnonymously(auth);
+        return {...dbApi, db: dbApi.getDatabase(app)};
+      })().catch(e => { firebasePromise = null; throw e; });
+      return firebasePromise;
+    }
+    function generateRoom() {
+      let s = '';
+      while (s.length < 6) {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        for (const b of bytes) if (b < 250 && s.length < 6) s += String(b % 10);
+      }
+      return s;
+    }
+    function leaveShare(message = '共有を終了しました。') {
+      generation++; connecting = false; online = false; clearTimeout(shareExpiry);
+      unsubscribe.splice(0).forEach(fn => fn());
+      if (shared) shared.api.goOffline(shared.api.db);
+      shared = null;
+      if (beforeShare) {
+        ({currentTeam, selectedTeam, selectedMatch} = beforeShare);
+        beforeShare = null; teamSelect.value = currentTeam; render(true);
+      }
+      el('share-code').value = '';
+      shareUI(); sayShare(message);
+    }
+    function applyShared(data) {
+      const team = String(data.team);
+      if (!Object.hasOwn(MATCHES,team) || (data.match !== 0 && !validSelection(team,data.match))) {
+        leaveShare('共有データが不正です。'); return;
+      }
+      currentTeam = selectedTeam = team;
+      selectedMatch = data.match === 0 ? null : data.match;
+      teamSelect.value = currentTeam;
+      const scroll = window.scrollY;
+      render(!el('match-view').hidden);
+      if (el('match-view').hidden) window.scrollTo({top:scroll,behavior:'instant'});
+      clearTimeout(shareExpiry);
+      shareExpiry = setTimeout(() => leaveShare('共有期限が終了しました。'), Math.max(0, data.createdAt + ROOM_LIFETIME - Date.now()));
+    }
+    async function connectShare(create) {
+      if (connecting || shared) return;
+      let code = create ? generateRoom() : el('share-code').value.replace(/[\s-]/g,'');
+      if (!/^(?:\d{6}|\d{12})$/.test(code)) { sayShare('6桁の共有番号を入力してください。'); return; }
+      if (create && !Object.hasOwn(MATCHES,currentTeam)) { sayShare('先にペア数を選択してください。'); return; }
+      const attempt = ++generation;
+      connecting = true; shareUI(); sayShare('接続中…');
+      let timeout;
+      const limit = new Promise((_,reject) => { timeout = setTimeout(() => reject(new Error('timeout')), 15000); });
+      try {
+        const api = await Promise.race([firebase(),limit]);
+        if (attempt !== generation) return;
+        api.goOnline(api.db);
+        let room = api.ref(api.db,'rooms/' + code);
+        let snapshot;
+        if (create) {
+          // If a generated number is already in use, try another (never overwrite).
+          for (let i = 0; i < 4; i++) {
+            try {
+              await Promise.race([api.set(room,{team:Number(currentTeam),match:currentTeam===selectedTeam ? selectedMatch || 0 : 0,createdAt:api.serverTimestamp()}),limit]);
+              break;
+            } catch (error) {
+              if (i === 3 || !/permission.denied/i.test(String(error.code || error.message))) throw error;
+              code = generateRoom();
+              room = api.ref(api.db,'rooms/' + code);
+            }
+          }
+        }
+        snapshot = await Promise.race([api.get(room),limit]);
+        if (attempt !== generation) return;
+        const data = snapshot.val();
+        if (!data || typeof data.createdAt !== 'number' || data.createdAt + ROOM_LIFETIME <= Date.now()) throw new Error('expired');
+        beforeShare = {currentTeam,selectedTeam,selectedMatch};
+        shared = {api,room,code}; connecting = false;
+        el('share-code').value = code; shareUI();
+        applyShared(data);
+        if (!shared) return;
+        unsubscribe.push(api.onValue(api.ref(api.db,'.info/connected'), snap => {
+          if (attempt !== generation) return;
+          online = snap.val() === true;
+          sayShare(online ? '共有中：全員が対戦位置を変更できます。' : '通信切断中：接続復帰まで更新できません。');
+        }));
+        unsubscribe.push(api.onValue(room,snap => {
+          if (attempt !== generation) return;
+          const value = snap.val();
+          if (!value) leaveShare('共有が終了しました。');
+          else applyShared(value);
+        }, () => { if (attempt === generation) leaveShare('共有期限切れ、または接続できません。'); }));
+      } catch (_) {
+        if (attempt === generation) leaveShare('共有に接続できません。番号・通信状態をご確認ください。');
+      } finally { clearTimeout(timeout); }
+    }
+    function publishShared(team, match) {
+      if (!shared) return false;
+      if (!online) { sayShare('通信切断中のため変更できません。'); return true; }
+      const session = shared;
+      session.api.update(session.room,{team:Number(team),match:match || 0}).catch(() => {
+        if (shared === session) sayShare('変更を保存できませんでした。通信状態を確認してください。');
+      });
+      return true;
+    }
+    el('share-create').addEventListener('click', () => connectShare(true));
+    el('share-join').addEventListener('click', () => connectShare(false));
+    el('share-leave').addEventListener('click', () => leaveShare());
+    el('share-copy').addEventListener('click', async () => {
+      if (!shared) return;
+      try { await navigator.clipboard.writeText(shared.code); sayShare('共有番号をコピーしました。'); }
+      catch (_) { sayShare('共有番号を長押ししてコピーしてください。'); }
+    });
+    shareUI();
+
     for (const count of Object.keys(MATCHES).sort((a,b)=>Number(a)-Number(b))) {
       const option = document.createElement('option');
       option.value = count;
@@ -634,9 +797,12 @@
     teamSelect.value = currentTeam;
     teamSelect.addEventListener('change', () => { currentTeam = teamSelect.value; render(true); if (Object.hasOwn(MATCHES, currentTeam)) trackUsage('pair_count_' + currentTeam, {pair_count: Number(currentTeam)}); });
     el('jump').addEventListener('click', scrollToSelected);
+    el('match-prev').addEventListener('click', () => moveMatch(-1));
+    el('match-next').addEventListener('click', () => moveMatch(1));
     el('clear').addEventListener('click', () => {
       if (!selectedButton) return;
       if (!window.confirm('現在の試合の選択を解除しますか？')) return;
+      if (publishShared(currentTeam,0)) return;
       setPressed(selectedButton,false);
       selectedButton = null;
       selectedMatch = null;
