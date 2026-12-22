@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-mpKGfhFe1p6t8NMKm+87ziIaL3UNzUd7KgOXrurIHqo=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-InnTJl/zy401Q5B99Ad/S8veiYQdtlGD+vmDhiQzrCA=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -141,7 +141,7 @@
     </section>
     <p class="status" id="wake-status" role="status">タイマー開始時に画面点灯を維持します。</p>
     <p class="status">リピート：終了音 → 10秒休憩 → 次の計測（開始音なし）</p>
-    <p class="browser-note">タイマー動作中はこの画面を表示したままにしてください。LINEなどの他のアプリへの切り替えや画面ロックで終了音が鳴らない場合があります。ブラウザを閉じるとタイマーは停止します。</p>
+    <p class="browser-note">タイマー動作中はこの画面を表示したままにしてください。LINEなどの他のアプリへの切り替えや画面ロックで終了音が鳴らない場合があります。再起動時はタイマーを復元しますが、終了音は保証されません。</p>
   </main>
   <footer id="timer-footer" class="bg-info py-3"><p class="text-secondary mb-0">Copyright © <span id="copyright-year">2026</span> STG YK</p><p class="analytics-note"><a href="privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></p></footer>
   <main id="match-view" class="wrap" hidden>
@@ -204,6 +204,37 @@
     const INTERVAL_MS = 10000;
     let phase = 'idle', duration = 0, repeat = false, deadline = 0, ticker = null;
     let awayAlarmDeadline = null;
+    const TIMER_STORAGE_KEY = 'miniTennisTimerState.v1';
+    const TIMER_RESTORE_LIMIT = 12 * 60 * 60 * 1000;
+    const timerOwner = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    let timerStored = false;
+    function readTimerState() {
+      try { return JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY) || 'null'); }
+      catch (_) { return null; }
+    }
+    function ownsTimer() {
+      if (!timerStored) return true; // Keep a running timer usable if storage is unavailable.
+      try {
+        const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+        return raw !== null && JSON.parse(raw)?.owner === timerOwner;
+      } catch (_) { return true; }
+    }
+    function saveTimerState(claim = false, missed = false) {
+      if (!claim && !ownsTimer()) return;
+      try {
+        localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify({
+          owner: timerOwner, phase: missed ? 'missed' : phase, duration, repeat, deadline,
+          awayAlarmDeadline, savedAt: Date.now()
+        }));
+        timerStored = true;
+      } catch (_) { timerStored = false; }
+    }
+    function clearSavedTimer() {
+      if (timerStored && ownsTimer()) {
+        try { localStorage.removeItem(TIMER_STORAGE_KEY); } catch (_) {}
+      }
+      timerStored = false;
+    }
     let wakeLock = null, wakePending = false, retryWakeAt = 0, wakeRetryTimer = null;
     let matchKeepAwake = false, pageSuspended = false;
     const MATCH_WAKE_KEY = 'miniTennisMatchWake.v1';
@@ -449,7 +480,8 @@
       el('match-stop').hidden = phase === 'idle';
       el('match-browser-note').hidden = phase === 'idle';
     }
-    function stopTimer(cancelSound = true) {
+    function stopTimer(cancelSound = true, clearStorage = true) {
+      if (clearStorage) clearSavedTimer();
       clearInterval(ticker);
       ticker = null;
       phase = 'idle';
@@ -458,8 +490,10 @@
       syncWake();
       render(0);
     }
-    function tick(now = Date.now()) {
-      if (phase === 'idle') return;
+    function tick(now = Date.now(), silent = false) {
+      if (phase === 'idle' || pageSuspended) return;
+      const previousDeadline = deadline;
+      if (now >= deadline && !ownsTimer()) { stopTimer(true, false); return; }
       let ended = false;
       // Skip whole elapsed cycles after a long browser suspension: never play a burst of old alarms.
       if (repeat && now >= deadline + duration + INTERVAL_MS) {
@@ -470,7 +504,14 @@
       while (now >= deadline && phase !== 'idle') {
         if (phase === 'play') {
           ended = true;
-          if (!repeat) { stopTimer(false); break; }
+          if (!repeat) {
+            const missed = document.hidden || silent;
+            if (missed) {
+              saveTimerState(false, true);
+              stopTimer(false, false);
+            } else stopTimer(false);
+            break;
+          }
           phase = 'interval';
           deadline += INTERVAL_MS;
         } else {
@@ -478,7 +519,8 @@
           deadline += duration;
         }
       }
-      if (ended) playAlarm();
+      if (phase !== 'idle' && deadline !== previousDeadline) saveTimerState();
+      if (ended && !silent) playAlarm();
       if (phase !== 'idle') {
         render(Math.max(0, Math.ceil((deadline - now) / 1000)));
         if (!wakeLock && now >= retryWakeAt) keepAwake();
@@ -503,6 +545,7 @@
       repeat = repeating;
       phase = 'play';
       deadline = Date.now() + duration;
+      saveTimerState(true);
       retryWakeAt = 0;
       // Request audio access and screen wake lock from the user's start gesture.
       unlockAudio();
@@ -522,18 +565,24 @@
       if (document.hidden) {
         stopAudioKeepAlive();
         if (audioContext) audioNeedsReset = true;
-        if (phase !== 'idle') awayAlarmDeadline = phase === 'interval' ? deadline + duration : deadline;
+        if (phase !== 'idle' && ownsTimer()) {
+          awayAlarmDeadline = phase === 'interval' ? deadline + duration : deadline;
+          saveTimerState();
+        }
         releaseWake();
         return;
       }
+      if (pageSuspended) return;
+      if (phase !== 'idle' && !ownsTimer()) stopTimer(true, false);
       if (awayAlarmDeadline !== null) {
         showReturnWarning(Date.now() >= awayAlarmDeadline
           ? '画面を離れている間に終了音が鳴らなかった可能性があります。'
           : '画面を離れていました。タイマーの状態と終了音をご確認ください。');
         awayAlarmDeadline = null;
+        if (phase === 'idle' && timerStored) clearSavedTimer();
       }
       syncWake();
-      if (phase !== 'idle') { unlockAudio(); tick(); }
+      if (phase !== 'idle') { saveTimerState(); unlockAudio(); tick(); }
     });
     document.addEventListener('click', event => {
       if (phase === 'idle' || event.target?.closest?.('[data-seconds], #sound-test')) return;
@@ -543,12 +592,77 @@
       }
       if (!wakeLock) keepAwake();
     });
+    function restoreTimer(saved = readTimerState()) {
+      if (!saved || !['play', 'interval', 'missed'].includes(saved.phase) ||
+          ![60000, 120000, 300000].includes(saved.duration) ||
+          typeof saved.repeat !== 'boolean' || !Number.isFinite(saved.deadline) ||
+          !Number.isFinite(saved.savedAt)) return false;
+      const now = Date.now();
+      if (now - saved.savedAt >= TIMER_RESTORE_LIMIT) {
+        try { localStorage.removeItem(TIMER_STORAGE_KEY); } catch (_) {}
+        return false;
+      }
+      const nextAlarm = saved.phase === 'interval' ? saved.deadline + saved.duration : saved.deadline;
+      const awayEnd = Number.isFinite(saved.awayAlarmDeadline) ? saved.awayAlarmDeadline : nextAlarm;
+      if (saved.phase === 'missed' || (!saved.repeat && now >= saved.deadline)) {
+        try { localStorage.removeItem(TIMER_STORAGE_KEY); } catch (_) {}
+        stopTimer(true, false);
+        timerStored = false;
+        awayAlarmDeadline = null;
+        showReturnWarning('画面を離れている間に計測が終了しました。終了音が鳴らなかった可能性があります。');
+        return true;
+      }
+      clearInterval(ticker);
+      duration = saved.duration;
+      repeat = saved.repeat;
+      phase = saved.phase;
+      deadline = saved.deadline;
+      awayAlarmDeadline = null;
+      saveTimerState(true);
+      // Reopening never plays an old alarm. Catch up to the current phase.
+      audioNeedsReset = true;
+      tick(now, true);
+      showReturnWarning(now >= awayEnd
+        ? 'タイマーを復元しました。終了音が鳴らなかった可能性があります。画面をタップして音声を有効にしてください。'
+        : 'タイマーを復元しました。画面をタップして音声を有効にしてください。');
+      status('sound-status', '音声を有効にするには画面をタップしてください。', true);
+      ticker = setInterval(tick, 100);
+      syncWake();
+      return true;
+    }
+    window.addEventListener('storage', event => {
+      // A reopened tab takes ownership. The old tab must not ring or overwrite it.
+      if (event.key === TIMER_STORAGE_KEY && timerStored && !ownsTimer()) {
+        stopTimer(true, false);
+        timerStored = false;
+        awayAlarmDeadline = null;
+      }
+    });
     window.addEventListener('pagehide', () => {
       pageSuspended = true;
-      stopTimer();
+      if (phase !== 'idle' && ownsTimer()) {
+        if (awayAlarmDeadline === null) awayAlarmDeadline = phase === 'interval' ? deadline + duration : deadline;
+        saveTimerState();
+      }
+      clearInterval(ticker);
+      ticker = null;
+      stopAlarm();
+      stopAudioKeepAlive();
+      releaseWake();
     });
     window.addEventListener('pageshow', () => {
+      const suspended = pageSuspended;
       pageSuspended = false;
+      if (suspended) {
+        const saved = readTimerState();
+        if (saved) {
+          if (!restoreTimer(saved)) stopTimer(true, false);
+        } else if (phase !== 'idle' && !timerStored) {
+          // If storage was blocked, the existing document can still recover.
+          tick();
+          if (phase !== 'idle') ticker = setInterval(tick, 100);
+        } else if (phase !== 'idle') stopTimer(true, false);
+      }
       syncWake();
       if (!el('match-view').hidden) matchPage.resumeShare();
     });
@@ -1057,6 +1171,7 @@
     }
     window.addEventListener('hashchange', switchView);
     switchView();
+    restoreTimer();
   </script>
 </body>
 </html>
