@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-nFUfDMCUrSMc+8anOiaxfxSctZZFmNvPQX/z6BHLHeA=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-sFELY8BcUxHOwV82BTerLcBipsh4slUK21vypN0WXRM='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-G8iDq2X00zvsHsOg0ogJY4aBUPJfFaZccEiSh85/eUs=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -58,10 +58,10 @@
   
     #match-view button, #match-view select, #match-view a { font: inherit; }
     #match-view { width: 100%; max-width: 540px; margin: auto; padding: 0 14px 22px; }
-    #match-view .top { background: #f4f7fb; position: sticky; top: 0; z-index: 2; padding: 12px 0 10px; border-bottom: 2px solid #1769b3; }
-    #match-view .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    #match-view h1 { margin: 0; font-size: clamp(1.3rem, 5.7vw, 1.85rem); color: #1769b3; letter-spacing: -.04em; font-weight: 850; }
-    #match-view .nav { text-decoration: none; color: #1769b3; border: 1px solid #b6cce2; border-radius: 8px; padding: 9px 12px; font-size: .9rem; font-weight: 700; white-space: nowrap; background: #fff; }
+    #match-view .top { background: #f4f7fb; position: sticky; top: 0; z-index: 2; padding: 6px 0 8px; border-bottom: 2px solid #1769b3; }
+    #match-view .title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    #match-view h1 { margin: 0; flex: none; font-size: clamp(1.05rem, 4.7vw, 1.5rem); white-space: nowrap; color: #1769b3; letter-spacing: -.04em; font-weight: 850; }
+    #match-view .nav { text-decoration: none; color: #1769b3; border: 1px solid #b6cce2; border-radius: 8px; flex: none; padding: 9px 7px; font-size: .8rem; font-weight: 700; white-space: nowrap; background: #fff; }
     #match-view #match-wake-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; margin-top: 8px; padding: 5px 10px; border: 1px solid #b6cce2; border-radius: 9px; background: #fff; color: #17212d; font-size: .85rem; font-weight: 750; cursor: pointer; }
     #match-view .wake-toggle { display: flex; align-items: center; gap: 7px; }
     #match-view .wake-track { display: inline-flex; align-items: center; width: 42px; height: 24px; padding: 3px; border-radius: 20px; background: #64748b; }
@@ -104,13 +104,13 @@
     [hidden] { display: none !important; }
     #match-view { font-family: system-ui, -apple-system, sans-serif; background: #f4f7fb; text-align: left; min-height: 100vh; }
     #match-view, #match-view * { box-sizing: border-box; }
-    #match-view .match-clock { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; margin-top: 9px; border-radius: 9px; border: 1px solid #b6cce2; background: #e8f0fa; }
+    #match-view .match-clock { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex: 1; min-width: 0; min-height: 44px; padding: 3px 6px; border-radius: 9px; border: 1px solid #b6cce2; background: #e8f0fa; }
     #match-view .match-clock[data-phase="play"] { background: #1769b3; color: #fff; border-color: #11558e; }
     #match-view .match-clock[data-phase="interval"] { background: #fff2c6; color: #744a00; border-color: #efb43b; }
-    #match-view .match-time-group { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
-    #match-view #match-phase { font-size: .85rem; font-weight: 750; }
-    #match-view #match-counter { font-size: 2rem; line-height: 1.1; font-weight: 850; font-variant-numeric: tabular-nums; margin-left: auto; }
-    #match-view #match-stop { background: #c52d38; color: white; border-color: #a31f29; min-width: 59px; }
+    #match-view .match-time-group { display: flex; align-items: center; gap: 1px; flex: 1; min-width: 0; flex-direction: column; justify-content: center; }
+    #match-view #match-phase { font-size: .65rem; line-height: 1.1; white-space: nowrap; font-weight: 750; }
+    #match-view #match-counter { font-size: 1.35rem; line-height: 1.1; font-weight: 850; font-variant-numeric: tabular-nums; }
+    #match-view #match-stop { background: #c52d38; color: white; border-color: #a31f29; min-width: 40px; min-height: 36px; padding: 4px; font-size: .75rem; }
     #match-view #match-alert { font-size: .82rem; color: #9b281d; margin: 7px 0 0; }
     body.match-mode { background: #f4f7fb; }
 
@@ -148,14 +148,14 @@
     <header class="top" id="header">
       <div class="title-row">
         <h1>対戦表</h1>
-        <a class="nav" href="#timer">← タイマー</a>
-      </div>
-      <div class="match-clock" id="match-clock" data-phase="idle">
-        <div class="match-time-group">
-          <span id="match-phase">停止中</span>
-          <output id="match-counter" aria-label="残り時間">0:00</output>
+        <div class="match-clock" id="match-clock" data-phase="idle">
+          <div class="match-time-group">
+            <span id="match-phase">停止中</span>
+            <output id="match-counter" aria-label="残り時間">0:00</output>
+          </div>
+          <button type="button" id="match-stop" class="small" hidden>停止</button>
         </div>
-        <button type="button" id="match-stop" class="small" hidden>停止</button>
+        <a class="nav" href="#timer">← タイマー</a>
       </div>
       <p id="match-alert" role="status" hidden></p>
       <p id="match-return-warning" class="return-warning" role="alert" hidden></p>
@@ -444,7 +444,7 @@
       el('counter').dataset.phase = phase;
       el('phase').textContent = phase === 'play' ? (repeat ? '計測中（リピート）' : '計測中') : phase === 'interval' ? 'インターバル' : '停止中';
       el('match-counter').textContent = el('counter').textContent;
-      el('match-phase').textContent = el('phase').textContent;
+      el('match-phase').textContent = phase === 'play' ? (repeat ? 'リピート中' : '計測中') : phase === 'interval' ? '休憩中' : '停止中';
       el('match-clock').dataset.phase = phase;
       el('match-stop').hidden = phase === 'idle';
       el('match-browser-note').hidden = phase === 'idle';
