@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-vG9mEhZASdF8d/6l96a46GC9Nd2iGIzAiX6ynQw749I=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-jaB7yydjsUNAK+FaVlivi3V9lEcEBkcbi05hcEEe1gY=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -696,7 +696,7 @@
     const isPermissionDenied = error => /permission.denied/i.test(String(error?.code || error?.message || error));
     function expireShareIfNeeded() {
       if (rememberedShare && rememberedShare.expiresAt <= Date.now()) {
-        leaveShare('共有期限（12時間）が終了しました。');
+        leaveShare('共有期限（12時間）が終了しました。', true, true);
         return true;
       }
       return false;
@@ -760,7 +760,8 @@
       }
       return s;
     }
-    function leaveShare(message = '共有を終了しました。', forget = true) {
+    function leaveShare(message = '共有を終了しました。', forget = true, closePanel = false) {
+      if (closePanel) el('share-panel').open = false;
       generation++; connecting = false; online = false; clearTimeout(shareExpiry);
       refreshing = false; clearTimeout(refreshFeedbackTimer);
       el('share-refresh-status').hidden = true;
@@ -778,7 +779,7 @@
     }
     function applyShared(data) {
       if (!Number.isFinite(data.createdAt) || data.createdAt + ROOM_LIFETIME <= Date.now()) {
-        leaveShare('共有期限（12時間）が終了しました。'); return;
+        leaveShare('共有期限（12時間）が終了しました。', true, true); return;
       }
       const team = String(data.team);
       if (!Object.hasOwn(MATCHES,team) || (data.match !== 0 && !validSelection(team,data.match))) {
@@ -834,7 +835,7 @@
         if (attempt !== generation) return;
         const data = snapshot.val();
         if (!data || !Number.isFinite(data.createdAt) || data.createdAt + ROOM_LIFETIME <= Date.now()) {
-          leaveShare('共有期限（12時間）が終了したか、共有番号が無効です。');
+          leaveShare('共有期限（12時間）が終了したか、共有番号が無効です。', true, restoring || rememberedShare?.code === code);
           return;
         }
         beforeShare = {currentTeam,selectedTeam,selectedMatch};
@@ -854,18 +855,18 @@
         unsubscribe.push(api.onValue(room,snap => {
           if (attempt !== generation) return;
           const value = snap.val();
-          if (!value) leaveShare('共有が終了しました。');
+          if (!value) leaveShare('共有が終了しました。', true, true);
           else applyShared(value);
         }, error => { if (attempt === generation) {
           if (expireShareIfNeeded()) return;
-          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。');
+          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。', true, true);
           else leaveShare('共有に接続できません。参加で再接続してください。', false);
         } }));
       } catch (error) {
         if (attempt === generation) {
           if (expireShareIfNeeded()) return;
           if (!create && isPermissionDenied(error)) {
-            leaveShare('共有期限が終了したか、共有番号が無効です。');
+            leaveShare('共有期限が終了したか、共有番号が無効です。', true, restoring || rememberedShare?.code === code);
             return;
           }
           const canRetry = !!rememberedShare && rememberedShare.expiresAt > Date.now();
@@ -895,13 +896,13 @@
         if (!online) throw new Error('offline');
         const data = snapshot.val();
         if (!data || typeof data.createdAt !== 'number' || data.createdAt + ROOM_LIFETIME <= Date.now()) {
-          leaveShare('共有期限が終了しました。'); return;
+          leaveShare('共有期限が終了しました。', true, true); return;
         }
         applyShared(data);
         if (shared === session) refreshFeedback('共有位置を更新しました。', 3000);
       } catch (error) {
         if (shared === session && !expireShareIfNeeded()) {
-          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。');
+          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。', true, true);
           else refreshFeedback('更新できません。通信状態を確認してください。', 5000);
         }
       } finally {
@@ -916,7 +917,7 @@
       const session = shared;
       session.api.update(session.room,{team:Number(team),match:match || 0}).catch(error => {
         if (shared === session && !expireShareIfNeeded()) {
-          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。');
+          if (isPermissionDenied(error)) leaveShare('共有期限が終了したか、共有番号が無効です。', true, true);
           else sayShare('変更を保存できませんでした。通信状態を確認してください。');
         }
       });
