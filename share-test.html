@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-mR7IwuwYjIysqwUDORo6rpnQQvbjpx0a6SrsWmvJYp0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-3NLKDHwSsMSUc0qEGLt2Jahl44suH1iXgshqeG+6RZE='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-pq7fLDBtirHOCXl8kh46zyzYeid/oHW6vVe4fbh/8D8=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-3NLKDHwSsMSUc0qEGLt2Jahl44suH1iXgshqeG+6RZE='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -159,7 +159,7 @@
       </div>
       <details id="share-panel">
         <summary>対戦表を共有（試験版）</summary>
-        <p><label for="share-code">共有番号（12桁）</label> <input id="share-code" type="text" inputmode="numeric" autocomplete="off" maxlength="16" size="14"></p>
+        <p><label for="share-code">共有番号（6桁）</label> <input id="share-code" type="text" inputmode="numeric" autocomplete="off" maxlength="16" size="14"></p>
         <p><button type="button" class="small" id="share-create">共有開始</button> <button type="button" class="small" id="share-join">参加</button> <button type="button" class="small" id="share-copy" hidden>番号コピー</button> <button type="button" class="small" id="share-leave" hidden>共有終了</button></p>
         <p id="share-status" role="status">共有番号を知る全員が変更できます（24時間有効）。共有時のみFirebaseに匿名IDと対戦位置を送信します。</p>
       </details>
@@ -667,9 +667,9 @@
     }
     function generateRoom() {
       let s = '';
-      while (s.length < 12) {
+      while (s.length < 6) {
         const bytes = crypto.getRandomValues(new Uint8Array(16));
-        for (const b of bytes) if (b < 250 && s.length < 12) s += String(b % 10);
+        for (const b of bytes) if (b < 250 && s.length < 6) s += String(b % 10);
       }
       return s;
     }
@@ -701,8 +701,8 @@
     }
     async function connectShare(create) {
       if (connecting || shared) return;
-      const code = create ? generateRoom() : el('share-code').value.replace(/[\s-]/g,'');
-      if (!/^\d{12}$/.test(code)) { sayShare('12桁の共有番号を入力してください。'); return; }
+      let code = create ? generateRoom() : el('share-code').value.replace(/[\s-]/g,'');
+      if (!/^(?:\d{6}|\d{12})$/.test(code)) { sayShare('6桁の共有番号を入力してください。'); return; }
       if (create && !Object.hasOwn(MATCHES,currentTeam)) { sayShare('先にペア数を選択してください。'); return; }
       const attempt = ++generation;
       connecting = true; shareUI(); sayShare('接続中…');
@@ -712,10 +712,20 @@
         const api = await Promise.race([firebase(),limit]);
         if (attempt !== generation) return;
         api.goOnline(api.db);
-        const room = api.ref(api.db,'rooms/' + code);
+        let room = api.ref(api.db,'rooms/' + code);
         let snapshot;
         if (create) {
-          await Promise.race([api.set(room,{team:Number(currentTeam),match:currentTeam===selectedTeam ? selectedMatch || 0 : 0,createdAt:api.serverTimestamp()}),limit]);
+          // If a generated number is already in use, try another (never overwrite).
+          for (let i = 0; i < 4; i++) {
+            try {
+              await Promise.race([api.set(room,{team:Number(currentTeam),match:currentTeam===selectedTeam ? selectedMatch || 0 : 0,createdAt:api.serverTimestamp()}),limit]);
+              break;
+            } catch (error) {
+              if (i === 3 || !/permission.denied/i.test(String(error.code || error.message))) throw error;
+              code = generateRoom();
+              room = api.ref(api.db,'rooms/' + code);
+            }
+          }
         }
         snapshot = await Promise.race([api.get(room),limit]);
         if (attempt !== generation) return;
