@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-mR7IwuwYjIysqwUDORo6rpnQQvbjpx0a6SrsWmvJYp0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-3NLKDHwSsMSUc0qEGLt2Jahl44suH1iXgshqeG+6RZE='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini-Tennis Timer</title>
+  <!-- Google Analytics 4: direct Google tag, no GTM container. -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-WX5BK24K2T"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-WX5BK24K2T', {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
+  </script>
+
+  <link rel="stylesheet" href="theme_yam.css">
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon-180x180.png">
+  <style>
+    .timer-wrap { max-width: 540px; margin: auto; padding: 16px; }
+    .timer-wrap h1 { display: block; font-family: system-ui, -apple-system, sans-serif; font-size: clamp(1.65rem, 6.4vw, 2.65rem); font-weight: 850; font-style: italic; line-height: 1.05; letter-spacing: -.045em; margin: 4px 0 18px; color: #17212d; padding-bottom: 13px; border-bottom: 3px solid #1769b3; }
+    .match-link { display: block; margin: 0 0 14px; padding: 8px 12px; background: #e8f0fa; border: 1px solid #b6cce2; border-radius: 8px; color: #1769b3; text-decoration: none; font-weight: bold; }
+    .match-link:hover { background: #dae8f7; color: #11558e; text-decoration: none; }
+    .timer-wrap h1 span { color: #1769b3; white-space: nowrap; }
+    .timer-wrap h1 .timer-word { color: #17212d; }
+
+    #counter { display: block; font-size: clamp(4rem, 20vw, 7rem); font-weight: bold; font-variant-numeric: tabular-nums; line-height: 1.15; background: #f6f8fa; color: #17212d; border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px 0; }
+    #counter[data-phase="interval"] { background: #fff2c6; color: #744a00; border-color: #efb43b; }
+    #phase { font-size: 1.15rem; font-weight: bold; margin: 10px 0; min-height: 1.6em; }
+    .timer-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .timer-buttons button { min-height: 56px; white-space: normal; }
+    #reset { grid-column: 1 / -1; }
+    .timer-buttons .timer-once { background: #1769b3; border-color: #1769b3; color: #fff; }
+    .timer-buttons .timer-once:hover, .timer-buttons .timer-once:active { background: #11558e; border-color: #11558e; color: #fff; }
+    .timer-buttons .timer-rare { background: #e3e7eb; border-color: #c1c9d0; color: #364152; }
+    .timer-buttons .timer-rare:hover, .timer-buttons .timer-rare:active { background: #d2d8de; border-color: #aab5c0; color: #263444; }
+    .timer-buttons .timer-repeat { background: #16804b; border-color: #16804b; color: #fff; }
+    .timer-buttons .timer-repeat:hover, .timer-buttons .timer-repeat:active { background: #11683c; border-color: #11683c; color: #fff; }
+    .timer-buttons #reset { background: #c52d38; border-color: #c52d38; color: #fff; }
+    .timer-buttons #reset:hover, .timer-buttons #reset:active { background: #a31f29; border-color: #a31f29; color: #fff; }
+    #sound-test { background: #f5f7fa; border-color: #64748b; color: #344256; }
+    #sound-test:hover, #sound-test:active { background: #e1e7ee; color: #253247; }
+    .audio-panel { margin-top: 20px; text-align: left; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; }
+    .volume-row { display: flex; align-items: center; gap: 12px; }
+    #volume { flex: 1; min-width: 0; accent-color: #1768a3; }
+    #volume-value { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
+    .status { font-size: .85rem; margin: 8px 0 0; color: #465460; }
+    .analytics-note { margin: 4px auto 0; padding: 0 12px; font-size: .6875rem; line-height: 1.4; text-align: center; color: #465460; }
+    .analytics-note a { color: inherit; text-decoration: underline; }
+    .browser-note { margin: 10px 0 0; padding: 9px 10px; border: 1px solid #eed391; border-radius: 7px; background: #fff7df; color: #644600; font-size: .8rem; line-height: 1.45; text-align: left; }
+    .return-warning { margin: 8px 0; padding: 8px 10px; border: 1px solid #e1a8a8; border-radius: 7px; background: #fff1f1; color: #9b281d; font-size: .85rem; font-weight: bold; line-height: 1.4; text-align: left; }
+    #sound-status.warning, #wake-status.warning { color: #a32919; font-weight: bold; }
+  
+    #match-view button, #match-view select, #match-view a { font: inherit; }
+    #match-view { width: 100%; max-width: 540px; margin: auto; padding: 0 14px 22px; }
+    #match-view .top { background: #f4f7fb; position: sticky; top: 0; z-index: 2; padding: 12px 0 10px; border-bottom: 2px solid #1769b3; }
+    #match-view .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #match-view h1 { margin: 0; font-size: clamp(1.3rem, 5.7vw, 1.85rem); color: #1769b3; letter-spacing: -.04em; font-weight: 850; }
+    #match-view .nav { text-decoration: none; color: #1769b3; border: 1px solid #b6cce2; border-radius: 8px; padding: 9px 12px; font-size: .9rem; font-weight: 700; white-space: nowrap; background: #fff; }
+    #match-view #match-wake-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; margin-top: 8px; padding: 5px 10px; border: 1px solid #b6cce2; border-radius: 9px; background: #fff; color: #17212d; font-size: .85rem; font-weight: 750; cursor: pointer; }
+    #match-view .wake-toggle { display: flex; align-items: center; gap: 7px; }
+    #match-view .wake-track { display: inline-flex; align-items: center; width: 42px; height: 24px; padding: 3px; border-radius: 20px; background: #64748b; }
+    #match-view .wake-track::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+    #match-view #match-wake-switch[aria-checked="true"] .wake-track { background: #16804b; justify-content: flex-end; }
+    #match-view .selector { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+    #match-view label { font-weight: 750; white-space: nowrap; }
+    #match-view select { width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px; color: #17212d; background: #fff; border: 1px solid #a6b8c8; border-radius: 9px; font-weight: 700; font-size: 1.08rem; }
+    #match-view .team-note { font-size: .82rem; line-height: 1.45; color: #536477; margin: 7px 0 0; }
+    #match-view .selection { display: flex; align-items: center; gap: 8px; background: #e8f0fa; border-radius: 9px; margin-top: 9px; padding: 9px 10px; }
+    #match-view #current { font-weight: 780; flex: 1; font-variant-numeric: tabular-nums; min-width: 0; }
+    #match-view .small { min-height: 40px; font-size: .85rem; font-weight: 700; border: 1px solid #b9c6d3; border-radius: 7px; background: white; color: #20476c; padding: 8px 9px; white-space: nowrap; }
+    #match-view .small:disabled { opacity: .45; }
+    #match-view #storageWarning { margin: 8px 0 0; color: #9b281d; font-size: .8rem; }
+    [hidden] { display: none !important; }
+    #match-view .list-heading { display: grid; grid-template-columns: 4.1rem 1fr 4rem; gap: 8px; text-align: center; color: #4c5b6a; font-size: .8rem; font-weight: 700; padding: 11px 10px 5px; }
+    #match-view .match-list { display: flex; flex-direction: column; gap: 7px; padding: 0; margin: 0; list-style: none; }
+    #match-view .match { width: 100%; display: grid; grid-template-columns: 4.1rem 1fr 4rem; align-items: center; gap: 8px; min-height: 53px; padding: 8px 10px; border: 1px solid #d5dfe9; border-radius: 9px; background: #fff; color: #17212d; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    #match-view .match-no { font-size: 1rem; font-weight: 700; color: #617081; }
+    #match-view .pair { font-weight: 800; font-size: 1.45rem; line-height: 1.2; letter-spacing: .04em; }
+    #match-view .marker { font-size: .8rem; font-weight: 750; }
+    #match-view .match[aria-pressed="true"] { background: #1769b3; color: #fff; border-color: #0e4c83; box-shadow: 0 2px 5px #114e8a26; }
+    #match-view .match[aria-pressed="true"] .match-no { color: #e1ecfa; }
+    #match-view .match:focus-visible, #match-view button:focus-visible, #match-view a:focus-visible, #match-view select:focus-visible { outline: 3px solid #f0a400; outline-offset: 2px; }
+    #match-view #empty { margin: 32px 0; text-align: center; color: #536477; }
+    #match-view footer { text-align: center; color: #64748b; font-size: .8rem; margin-top: 22px; }
+    @media(max-width:340px) { #match-view { padding-inline: 9px; } #match-view .selection { gap: 4px; padding-inline: 6px; } #match-view .small { padding-inline: 6px; } #match-view .match, #match-view .list-heading { grid-template-columns: 3.4rem 1fr 3.5rem; gap: 4px; } }
+
+    [hidden] { display: none !important; }
+    #match-view { font-family: system-ui, -apple-system, sans-serif; background: #f4f7fb; text-align: left; min-height: 100vh; }
+    #match-view, #match-view * { box-sizing: border-box; }
+    #match-view .match-clock { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; margin-top: 9px; border-radius: 9px; border: 1px solid #b6cce2; background: #e8f0fa; }
+    #match-view .match-clock[data-phase="play"] { background: #1769b3; color: #fff; border-color: #11558e; }
+    #match-view .match-clock[data-phase="interval"] { background: #fff2c6; color: #744a00; border-color: #efb43b; }
+    #match-view .match-time-group { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+    #match-view #match-phase { font-size: .85rem; font-weight: 750; }
+    #match-view #match-counter { font-size: 2rem; line-height: 1.1; font-weight: 850; font-variant-numeric: tabular-nums; margin-left: auto; }
+    #match-view #match-stop { background: #c52d38; color: white; border-color: #a31f29; min-width: 59px; }
+    #match-view #match-alert { font-size: .82rem; color: #9b281d; margin: 7px 0 0; }
+    body.match-mode { background: #f4f7fb; }
+
+  </style>
+</head>
+<body class="text-center">
+  <main class="timer-wrap" id="timer-view">
+    <h1><span>MINI-TENNIS</span> <span class="timer-word">TIMER</span></h1>
+    <a class="match-link" href="#matches">対戦表を開く →</a>
+    <output id="counter" aria-label="残り時間">0:00</output>
+    <p id="phase" role="status">停止中</p>
+    <p id="timer-return-warning" class="return-warning" role="alert" hidden></p>
+    <div class="timer-buttons">
+      <button type="button" class="btn timer-once btn-lg" data-seconds="60">1分</button>
+      <button type="button" class="btn timer-rare btn-lg" data-seconds="300">5分</button>
+      <button type="button" class="btn timer-repeat btn-lg" data-seconds="60" data-repeat>1分リピート</button>
+      <button type="button" class="btn timer-repeat btn-lg" data-seconds="120" data-repeat>2分リピート</button>
+      <button type="button" id="reset" class="btn btn-lg">リセット / 停止</button>
+    </div>
+    <section class="audio-panel" aria-label="音量設定">
+      <label for="volume">終了音の音量</label>
+      <div class="volume-row">
+        <input type="range" id="volume" min="0" max="200" step="5" value="100">
+        <output id="volume-value" for="volume">100%</output>
+      </div>
+      <button type="button" class="btn btn-outline-primary btn-block mt-2" id="sound-test">終了音を試す</button>
+      <p class="status" id="sound-status" role="status">使用前に終了音を確認してください。</p>
+    </section>
+    <p class="status" id="wake-status" role="status">タイマー開始時に画面点灯を維持します。</p>
+    <p class="status">リピート：終了音 → 10秒休憩 → 次の計測（開始音なし）</p>
+    <p class="browser-note">タイマー動作中はこの画面を表示したままにしてください。LINEなどの他のアプリへの切り替えや画面ロックで終了音が鳴らない場合があります。ブラウザを閉じるとタイマーは停止します。</p>
+  </main>
+  <footer id="timer-footer" class="bg-info py-3"><p class="text-secondary mb-0">Copyright © <span id="copyright-year">2026</span> STG YK</p><p class="analytics-note"><a href="privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></p></footer>
+  <main id="match-view" class="wrap" hidden>
+    <header class="top" id="header">
+      <div class="title-row">
+        <h1>対戦表</h1>
+        <a class="nav" href="#timer">← タイマー</a>
+      </div>
+      <div class="match-clock" id="match-clock" data-phase="idle">
+        <div class="match-time-group">
+          <span id="match-phase">停止中</span>
+          <output id="match-counter" aria-label="残り時間">0:00</output>
+        </div>
+        <button type="button" id="match-stop" class="small" hidden>停止</button>
+      </div>
+      <p id="match-alert" role="status" hidden></p>
+      <p id="match-return-warning" class="return-warning" role="alert" hidden></p>
+      <p id="match-browser-note" class="browser-note" hidden>タイマー動作中はLINEなどの他のアプリに切り替えないでください。</p>
+      <button type="button" id="match-wake-switch" role="switch" aria-checked="false" aria-labelledby="match-wake-label">
+        <span id="match-wake-label">画面を常時表示</span>
+        <span class="wake-toggle" aria-hidden="true"><span id="match-wake-value">OFF</span><span class="wake-track"></span></span>
+      </button>
+      <div class="selector">
+        <label for="team-count">ペア数</label>
+        <select id="team-count"><option value="">ペア数を選択</option></select>
+      </div>
+      <details id="share-panel">
+        <summary>対戦表を共有（試験版）</summary>
+        <p><label for="share-code">共有番号（12桁）</label> <input id="share-code" type="text" inputmode="numeric" autocomplete="off" maxlength="16" size="14"></p>
+        <p><button type="button" class="small" id="share-create">共有開始</button> <button type="button" class="small" id="share-join">参加</button> <button type="button" class="small" id="share-copy" hidden>番号コピー</button> <button type="button" class="small" id="share-leave" hidden>共有終了</button></p>
+        <p id="share-status" role="status">共有番号を知る全員が変更できます（24時間有効）。共有時のみFirebaseに匿名IDと対戦位置を送信します。</p>
+      </details>
+      <p class="team-note">リストにないペア数の場合は、1つ多いペア数の対戦表をご利用ください。</p>
+      <div class="selection" id="selection" hidden>
+        <div id="current" aria-live="polite">未選択</div>
+        <button class="small" id="jump" type="button" disabled>選択位置へ</button>
+        <button class="small" id="clear" type="button" disabled>選択解除</button>
+      </div>
+      <p id="storageWarning" role="status" hidden>このブラウザでは選択を保存できません。</p>
+    </header>
+    <p id="empty">ペア数を選択してください。</p>
+    <div id="table-heading" class="list-heading" hidden><span>試合番号</span><span>対戦ペア</span><span>状態</span></div>
+    <ol class="match-list" id="match-list" aria-label="対戦一覧"></ol>
+    <footer>Copyright © <span id="year"></span> STG YK<p class="analytics-note"><a href="privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></p></footer>
+  </main>
+  <script>
+    'use strict';
+    const el = id => document.getElementById(id);
+    el('copyright-year').textContent = new Date().getFullYear();
+    // Analytics must never block or interrupt the timer.
+    function trackUsage(name, params = {}) {
+      try { if (typeof window.gtag === 'function') window.gtag('event', name, params); } catch (_) {}
+    }
+    const INTERVAL_MS = 10000;
+    let phase = 'idle', duration = 0, repeat = false, deadline = 0, ticker = null;
+    let awayAlarmDeadline = null;
+    let wakeLock = null, wakePending = false, retryWakeAt = 0, wakeRetryTimer = null;
+    let matchKeepAwake = false, pageSuspended = false;
+    const MATCH_WAKE_KEY = 'miniTennisMatchWake.v1';
+    try { matchKeepAwake = localStorage.getItem(MATCH_WAKE_KEY) === '1'; } catch (_) {}
+    function renderMatchWake() {
+      el('match-wake-switch').setAttribute('aria-checked', String(matchKeepAwake));
+      el('match-wake-value').textContent = matchKeepAwake ? 'ON' : 'OFF';
+    }
+    renderMatchWake();
+    let audioContext = null, gain = null, alarmBuffer = null, audioSource = null;
+    let fallbackTone = null;
+    let audioKeepAlive = null;
+    let audioNeedsReset = false;
+    const alarmURL = './Clock-Alarm02-1(Loop).mp3';
+    // Preload the existing alarm; generate a local backup if it cannot be loaded.
+    const alarmData = fetch(alarmURL).then(r => {
+      if (!r.ok) throw new Error('alarm unavailable');
+      return r.arrayBuffer();
+    }).catch(() => null);
+    let soundGeneration = 0;
+
+    function status(id, message, warning = false) {
+      el(id).textContent = message;
+      el(id).classList.toggle('warning', warning);
+      if (id === 'sound-status' || id === 'wake-status') {
+        const warnings = ['sound-status', 'wake-status'].filter(key => el(key).classList.contains('warning')).map(key => el(key).textContent);
+        el('match-alert').textContent = warnings.join(' / ');
+        el('match-alert').hidden = warnings.length === 0;
+      }
+    }
+    function changeVolume() {
+      const v = Number(el('volume').value);
+      el('volume-value').textContent = `${v}%`;
+      if (gain) gain.gain.value = v / 100;
+      try { localStorage.setItem('miniTennisVolume', String(v)); } catch (_) {}
+    }
+    try {
+      const saved = localStorage.getItem('miniTennisVolume');
+      if (saved !== null && Number.isFinite(Number(saved))) el('volume').value = saved;
+    } catch (_) {}
+    el('volume').addEventListener('input', changeVolume);
+    changeVolume();
+
+    function stopAudioKeepAlive() {
+      if (!audioKeepAlive) return;
+      try { audioKeepAlive.stop(); audioKeepAlive.disconnect(); } catch (_) {}
+      audioKeepAlive = null;
+    }
+    function maintainAudio() {
+      if (!audioContext || !gain || document.hidden || phase === 'idle' || audioKeepAlive) return;
+      // Keep the foreground audio graph active until the alarm, without an audible start sound.
+      const silent = audioContext.createBufferSource();
+      silent.buffer = audioContext.createBuffer(1, Math.max(1, Math.floor(audioContext.sampleRate / 4)), audioContext.sampleRate);
+      silent.loop = true;
+      silent.connect(gain);
+      silent.start();
+      audioKeepAlive = silent;
+    }
+    function rebuildAudioContext() {
+      stopAlarm();
+      stopAudioKeepAlive();
+      const old = audioContext;
+      audioContext = null;
+      gain = null;
+      audioNeedsReset = false;
+      if (old && old.state !== 'closed') {
+        try { old.close().catch(() => {}); } catch (_) {}
+      }
+    }
+    function unlockAudio() {
+      try {
+        if (!audioContext || audioContext.state === 'closed') {
+          stopAudioKeepAlive();
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) throw new Error('Web Audio unavailable');
+          audioContext = new AudioContextClass();
+          gain = audioContext.createGain();
+          gain.gain.value = Number(el('volume').value) / 100;
+          gain.connect(audioContext.destination);
+          const ctx = audioContext;
+          // A silent sample played during the button gesture unlocks iOS audio.
+          const silent = ctx.createBufferSource();
+          silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+          silent.connect(gain);
+          silent.start();
+          alarmData.then(data => data ? ctx.decodeAudioData(data.slice(0)) : null)
+            .then(buffer => { if (audioContext === ctx) alarmBuffer = buffer; }).catch(() => {});
+          ctx.addEventListener('statechange', () => {
+            if (audioContext !== ctx) return;
+            if (ctx.state === 'running') status('sound-status', '音声再生準備済み');
+            else {
+              audioNeedsReset = true;
+              if (phase !== 'idle') status('sound-status', '音声が中断されました。画面をタップしてください。', true);
+            }
+          });
+        }
+        const ctx = audioContext;
+        maintainAudio();
+        if (ctx.state === 'running') {
+          status('sound-status', '音声再生準備済み');
+          return Promise.resolve(true);
+        }
+        return Promise.race([ctx.resume(), new Promise((_, reject) => setTimeout(() => reject(new Error('audio resume timeout')), 1500))]).then(() => {
+          if (audioContext !== ctx) return false;
+          if (ctx.state !== 'running') throw new Error('audio not running');
+          status('sound-status', '音声再生準備済み');
+          return true;
+        }).catch(() => {
+          if (audioContext === ctx) {
+            audioNeedsReset = true;
+            status('sound-status', '音声を有効にできません。終了音を試してください。', true);
+          }
+          return false;
+        });
+      } catch (_) {
+        audioNeedsReset = true;
+        status('sound-status', 'このブラウザでは音声再生を準備できません。', true);
+        return Promise.resolve(false);
+      }
+    }
+    function stopAlarm() {
+      soundGeneration++;
+      if (audioSource) { try { audioSource.stop(); } catch (_) {} audioSource = null; }
+      if (fallbackTone) { try { fallbackTone.stop(); } catch (_) {} fallbackTone = null; }
+    }
+    async function playAlarm() {
+      stopAlarm();
+      const generation = soundGeneration;
+      const ready = audioContext?.state === 'running' || await unlockAudio();
+      if (generation !== soundGeneration) return;
+      if (!ready) { if (phase === 'idle') stopAudioKeepAlive(); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。画面をタップして音を確認してください。', true); return; }
+      try {
+        if (alarmBuffer) {
+          audioSource = audioContext.createBufferSource();
+          audioSource.buffer = alarmBuffer;
+          audioSource.connect(gain);
+          audioSource.start();
+        } else {
+          const osc = audioContext.createOscillator();
+          const envelope = audioContext.createGain();
+          const now = audioContext.currentTime;
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          envelope.gain.value = 0;
+          for (let i = 0; i < 3; i++) {
+            const t = now + i * 0.5;
+            envelope.gain.setValueAtTime(0, t);
+            envelope.gain.linearRampToValueAtTime(0.5, t + 0.02);
+            envelope.gain.setValueAtTime(0.5, t + 0.30);
+            envelope.gain.linearRampToValueAtTime(0, t + 0.35);
+          }
+          osc.connect(envelope).connect(gain);
+          osc.start(now);
+          osc.stop(now + 1.4);
+          fallbackTone = osc;
+          status('sound-status', '予備の終了音を使用します。');
+        }
+      } catch (_) { audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。', true); }
+      finally { if (phase === 'idle') stopAudioKeepAlive(); }
+    }
+    el('sound-test').addEventListener('click', () => { rebuildAudioContext(); playAlarm(); });
+
+    function wantsWake() {
+      return !pageSuspended && !document.hidden &&
+        (phase !== 'idle' || (matchKeepAwake && !el('match-view').hidden));
+    }
+    function cancelWakeRetry() {
+      clearTimeout(wakeRetryTimer);
+      wakeRetryTimer = null;
+    }
+    function scheduleWakeRetry() {
+      cancelWakeRetry();
+      retryWakeAt = Date.now() + 15000;
+      wakeRetryTimer = setTimeout(() => {
+        wakeRetryTimer = null;
+        if (wantsWake()) keepAwake();
+      }, 15000);
+    }
+    async function keepAwake() {
+      if (!wantsWake() || wakePending || (wakeLock && !wakeLock.released)) return;
+      if (!('wakeLock' in navigator)) {
+        status('wake-status', '画面点灯維持に非対応：端末の自動ロックを無効にしてください。', true);
+        retryWakeAt = Infinity;
+        return;
+      }
+      wakePending = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (!wantsWake()) { lock.release().catch(() => {}); return; }
+        if (lock.released) {
+          status('wake-status', '画面点灯維持が解除されました。再接続します。', true);
+          scheduleWakeRetry();
+          return;
+        }
+        wakeLock = lock;
+        cancelWakeRetry();
+        status('wake-status', '画面点灯維持中');
+        lock.addEventListener('release', () => {
+          if (wakeLock !== lock) return;
+          wakeLock = null;
+          if (wantsWake()) {
+            status('wake-status', '画面点灯維持が解除されました。再接続します。', true);
+            scheduleWakeRetry();
+          }
+        });
+      } catch (_) {
+        if (wantsWake()) {
+          scheduleWakeRetry();
+          status('wake-status', '点灯維持に失敗しました。端末の自動ロック設定を確認してください。', true);
+        }
+      } finally {
+        wakePending = false;
+      }
+    }
+    function releaseWake() {
+      cancelWakeRetry();
+      const lock = wakeLock;
+      wakeLock = null;
+      if (lock && !lock.released) lock.release().catch(() => {});
+      status('wake-status', '画面点灯維持を解除しました。');
+    }
+    function syncWake() {
+      if (wantsWake()) {
+        retryWakeAt = 0;
+        keepAwake();
+      } else if (wakeLock || wakePending || wakeRetryTimer !== null || el('wake-status').classList.contains('warning')) {
+        releaseWake();
+      }
+    }
+    el('match-wake-switch').addEventListener('click', () => {
+      matchKeepAwake = !matchKeepAwake;
+      try { localStorage.setItem(MATCH_WAKE_KEY, matchKeepAwake ? '1' : '0'); } catch (_) {}
+      renderMatchWake();
+      syncWake();
+    });
+    function render(seconds) {
+      el('counter').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      el('counter').dataset.phase = phase;
+      el('phase').textContent = phase === 'play' ? (repeat ? '計測中（リピート）' : '計測中') : phase === 'interval' ? 'インターバル' : '停止中';
+      el('match-counter').textContent = el('counter').textContent;
+      el('match-phase').textContent = el('phase').textContent;
+      el('match-clock').dataset.phase = phase;
+      el('match-stop').hidden = phase === 'idle';
+      el('match-browser-note').hidden = phase === 'idle';
+    }
+    function stopTimer(cancelSound = true) {
+      clearInterval(ticker);
+      ticker = null;
+      phase = 'idle';
+      deadline = 0;
+      if (cancelSound) { stopAlarm(); stopAudioKeepAlive(); }
+      syncWake();
+      render(0);
+    }
+    function tick(now = Date.now()) {
+      if (phase === 'idle') return;
+      let ended = false;
+      // Skip whole elapsed cycles after a long browser suspension: never play a burst of old alarms.
+      if (repeat && now >= deadline + duration + INTERVAL_MS) {
+        const cycles = Math.floor((now - deadline) / (duration + INTERVAL_MS));
+        deadline += cycles * (duration + INTERVAL_MS);
+        ended = cycles > 0;
+      }
+      while (now >= deadline && phase !== 'idle') {
+        if (phase === 'play') {
+          ended = true;
+          if (!repeat) { stopTimer(false); break; }
+          phase = 'interval';
+          deadline += INTERVAL_MS;
+        } else {
+          phase = 'play';
+          deadline += duration;
+        }
+      }
+      if (ended) playAlarm();
+      if (phase !== 'idle') {
+        render(Math.max(0, Math.ceil((deadline - now) / 1000)));
+        if (!wakeLock && now >= retryWakeAt) keepAwake();
+      }
+    }
+    function showReturnWarning(message = '') {
+      for (const id of ['timer-return-warning', 'match-return-warning']) {
+        const note = el(id);
+        note.textContent = message;
+        note.hidden = !message;
+      }
+    }
+    function clearReturnWarning() {
+      awayAlarmDeadline = null;
+      showReturnWarning();
+    }
+    function startTimer(seconds, repeating) {
+      clearReturnWarning();
+      rebuildAudioContext();
+      clearInterval(ticker);
+      duration = seconds * 1000;
+      repeat = repeating;
+      phase = 'play';
+      deadline = Date.now() + duration;
+      retryWakeAt = 0;
+      // Request audio access and screen wake lock from the user's start gesture.
+      unlockAudio();
+      keepAwake();
+      render(seconds);
+      ticker = setInterval(tick, 100);
+      const minutes = seconds / 60;
+      trackUsage('timer_start_' + (repeating ? 'repeat_' : '') + minutes + 'min', {timer_minutes: minutes, repeat_mode: repeating ? 'repeat' : 'once'});
+    }
+    document.querySelectorAll('[data-seconds]').forEach(button => {
+      button.addEventListener('click', () => startTimer(Number(button.dataset.seconds), button.hasAttribute('data-repeat')));
+    });
+    function manualStop() { clearReturnWarning(); stopTimer(); }
+    el('reset').addEventListener('click', manualStop);
+    el('match-stop').addEventListener('click', manualStop);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopAudioKeepAlive();
+        if (audioContext) audioNeedsReset = true;
+        if (phase !== 'idle') awayAlarmDeadline = phase === 'interval' ? deadline + duration : deadline;
+        releaseWake();
+        return;
+      }
+      if (awayAlarmDeadline !== null) {
+        showReturnWarning(Date.now() >= awayAlarmDeadline
+          ? '画面を離れている間に終了音が鳴らなかった可能性があります。'
+          : '画面を離れていました。タイマーの状態と終了音をご確認ください。');
+        awayAlarmDeadline = null;
+      }
+      syncWake();
+      if (phase !== 'idle') { unlockAudio(); tick(); }
+    });
+    document.addEventListener('click', event => {
+      if (phase === 'idle' || event.target?.closest?.('[data-seconds], #sound-test')) return;
+      if (audioNeedsReset || (audioContext && audioContext.state !== 'running')) {
+        rebuildAudioContext();
+        unlockAudio();
+      }
+      if (!wakeLock) keepAwake();
+    });
+    window.addEventListener('pagehide', () => {
+      pageSuspended = true;
+      stopTimer();
+    });
+    window.addEventListener('pageshow', () => {
+      pageSuspended = false;
+      syncWake();
+    });
+    render(0);
+    const matchPage = (() => {
+    'use strict';
+    // Each table is in the original PDF match-number order.
+    const MATCHES = {"3":["1-2","1-3","2-3"],"4":["1-2","3-4","1-3","2-4","1-4","2-3"],"5":["1-2","3-4","1-5","2-3","4-5","1-3","2-4","3-5","1-4","2-5"],"6":["1-2","3-4","5-6","1-3","2-5","4-6","3-5","1-4","2-6","1-5","3-6","2-4","1-6","2-3","4-5"],"7":["1-2","3-4","5-6","1-7","2-4","3-6","5-7","1-4","2-6","3-5","4-7","1-6","2-5","3-7","4-6","1-5","2-3","6-7","4-5","2-7","1-3"],"8":["1-2","3-4","5-6","7-8","1-4","2-6","3-8","5-7","4-6","1-8","2-5","3-7","6-8","4-5","1-3","2-7","5-8","3-6","2-4","1-7","3-5","2-8","1-6","4-7","2-3","1-5","4-8","6-7"],"9":["1-2","3-4","5-6","7-8","1-6","4-8","2-5","3-9","6-7","1-8","4-5","2-9","3-7","1-5","2-6","8-9","1-4","3-5","7-9","2-8","4-6","5-9","1-3","2-7","4-9","5-8","3-6","1-7","2-4","6-9","3-8","5-7","1-9","2-3","4-7","6-8"],"10":["1-2","3-4","5-6","7-8","9-10","1-3","2-5","4-7","6-9","8-10","1-5","3-7","2-9","4-10","6-8","1-7","5-9","3-10","2-8","4-6","1-9","7-10","5-8","3-6","2-4","1-10","8-9","6-7","4-5","2-3","1-8","6-10","4-9","2-7","3-5","1-6","4-8","2-10","3-9","5-7","1-4","2-6","3-8","5-10","7-9"],"11":["1-2","3-4","5-6","7-8","9-10","1-3","5-11","6-8","2-7","4-10","5-9","8-11","1-7","2-6","3-10","4-5","8-9","2-11","1-10","6-7","4-9","3-11","2-5","1-8","6-10","7-11","2-9","4-8","3-5","1-6","7-9","2-4","5-10","6-11","3-8","1-4","5-7","10-11","3-9","2-8","4-7","1-11","6-9","2-3","8-10","1-5","9-11","4-6","3-7","2-10","5-8","1-9","4-11","3-6","7-10"],"12":["1-2","3-4","5-6","7-8","9-10","11-12","1-3","2-4","5-7","6-8","9-11","10-12","1-4","2-3","5-8","6-7","9-12","10-11","1-5","2-6","3-9","4-10","7-11","8-12","1-6","2-5","3-10","4-9","7-12","8-11","1-7","2-8","3-11","4-12","5-9","6-10","1-8","2-7","3-12","4-11","5-10","6-9","1-9","2-10","3-7","4-8","5-11","6-12","1-10","2-9","3-8","4-7","5-12","6-11","1-11","2-12","3-5","4-6","7-9","8-10","1-12","2-11","3-6","4-5","7-10","8-9"],"13":["1-2","7-9","3-13","6-10","4-12","5-11","8-9","1-3","7-10","4-13","6-11","5-12","2-3","8-10","1-4","7-11","5-13","6-12","9-10","2-4","8-11","1-5","7-12","6-13","3-4","9-11","2-5","8-12","1-6","7-13","10-11","3-5","9-12","2-6","8-13","1-7","4-5","10-12","3-6","9-13","2-7","1-8","11-12","4-6","10-13","3-7","1-9","2-8","5-6","11-13","4-7","1-10","3-8","2-9","12-13","5-7","1-11","4-8","2-10","3-9","6-7","1-12","5-8","2-11","4-9","3-10","1-13","6-8","2-12","5-9","3-11","4-10","7-8","2-13","6-9","3-12","5-10","4-11"],"14":["1-2","3-4","5-6","7-8","9-10","11-12","13-14","1-3","2-4","5-7","6-8","9-11","10-13","12-14","1-4","2-3","5-8","6-7","9-12","10-14","11-13","1-5","2-6","3-7","4-8","9-13","10-12","11-14","1-6","2-5","3-8","4-7","9-14","10-11","12-13","1-7","2-9","3-10","4-11","5-12","6-13","8-14","1-8","2-10","3-9","4-12","5-11","6-14","7-13","1-9","2-7","3-11","4-10","5-14","6-12","8-13","1-10","2-8","3-12","4-9","5-13","6-11","7-14","1-11","2-13","3-5","4-14","6-9","7-10","8-12","1-12","2-14","3-6","4-13","5-9","7-11","8-10","1-13","2-11","3-14","4-5","6-10","7-12","8-9","1-14","2-12","3-13","4-6","5-10","7-9","8-11"],"16":["1-2","3-4","5-6","7-8","9-10","11-12","13-14","15-16","1-3","2-4","5-7","6-8","9-11","10-12","13-15","14-16","1-4","2-3","5-8","6-7","9-12","10-11","13-16","14-15","1-5","2-6","3-7","4-8","9-13","10-14","11-15","12-16","1-6","2-5","3-8","4-7","9-14","10-13","11-16","12-15","1-7","2-8","3-5","4-6","9-15","10-16","11-13","12-14","1-8","2-7","3-6","4-5","9-16","10-15","11-14","12-13","1-9","2-10","3-11","4-12","5-13","6-14","7-15","8-16","1-10","2-9","3-12","4-11","5-14","6-13","7-16","8-15","1-11","2-12","3-9","4-10","5-15","6-16","7-13","8-14","1-12","2-11","3-10","4-9","5-16","6-15","7-14","8-13","1-13","2-14","3-15","4-16","5-9","6-10","7-11","8-12","1-14","2-13","3-16","4-15","5-10","6-9","7-12","8-11","1-15","2-16","3-13","4-14","5-11","6-12","7-9","8-10","1-16","2-15","3-14","4-13","5-12","6-11","7-10","8-9"],"17":["1-2","9-11","3-17","8-12","4-16","7-13","5-15","6-14","10-11","1-3","9-12","4-17","8-13","5-16","7-14","6-15","2-3","10-12","1-4","9-13","5-17","8-14","6-16","7-15","11-12","2-4","10-13","1-5","9-14","6-17","8-15","7-16","3-4","11-13","2-5","10-14","1-6","9-15","7-17","8-16","12-13","3-5","11-14","2-6","10-15","1-7","9-16","8-17","4-5","12-14","3-6","11-15","2-7","10-16","1-8","9-17","13-14","4-6","12-15","3-7","11-16","2-8","10-17","1-9","5-6","13-15","4-7","12-16","3-8","11-17","2-9","1-10","14-15","5-7","13-16","4-8","12-17","3-9","1-11","2-10","6-7","14-16","5-8","13-17","4-9","1-12","3-10","2-11","15-16","6-8","14-17","5-9","1-13","4-10","2-12","3-11","7-8","15-17","6-9","1-14","5-10","2-13","4-11","3-12","16-17","7-9","1-15","6-10","2-14","5-11","3-13","4-12","8-9","1-16","7-10","2-15","6-11","3-14","5-12","4-13","1-17","8-10","2-16","7-11","3-15","6-12","4-14","5-13","9-10","2-17","8-11","3-16","7-12","4-15","6-13","5-14"],"18":["1-2","3-18","4-17","5-16","6-15","7-14","8-13","9-12","10-11","1-3","4-2","5-18","6-17","7-16","8-15","9-14","10-13","11-12","1-4","5-3","6-2","7-18","8-17","9-16","10-15","11-14","12-13","1-5","6-4","7-3","8-2","9-18","10-17","11-16","12-15","13-14","1-6","7-5","8-4","9-3","10-2","11-18","12-17","13-16","14-15","1-7","8-6","9-5","10-4","11-3","12-2","13-18","14-17","15-16","1-8","9-7","10-6","11-5","12-4","13-3","14-2","15-18","16-17","1-9","10-8","11-7","12-6","13-5","14-4","15-3","16-2","17-18","1-10","11-9","12-8","13-7","14-6","15-5","16-4","17-3","18-2","1-11","12-10","13-9","14-8","15-7","16-6","17-5","18-4","2-3","1-12","13-11","14-10","15-9","16-8","17-7","18-6","2-5","3-4","1-13","14-12","15-11","16-10","17-9","18-8","2-7","3-6","4-5","1-14","15-13","16-12","17-11","18-10","2-9","3-8","4-7","5-6","1-15","16-14","17-13","18-12","2-11","3-10","4-9","5-8","6-7","1-16","17-15","18-14","2-13","3-12","4-11","5-10","6-9","7-8","1-17","18-16","2-15","3-14","4-13","5-12","6-11","7-10","8-9","1-18","2-17","3-16","4-15","5-14","6-13","7-12","8-11","9-10"],"20":["1-2","3-20","4-19","5-18","6-17","7-16","8-15","9-14","10-13","11-12","1-3","4-2","5-20","6-19","7-18","8-17","9-16","10-15","11-14","12-13","1-4","5-3","6-2","7-20","8-19","9-18","10-17","11-16","12-15","13-14","1-5","6-4","7-3","8-2","9-20","10-19","11-18","12-17","13-16","14-15","1-6","7-5","8-4","9-3","10-2","11-20","12-19","13-18","14-17","15-16","1-7","8-6","9-5","10-4","11-3","12-2","13-20","14-19","15-18","16-17","1-8","9-7","10-6","11-5","12-4","13-3","14-2","15-20","16-19","17-18","1-9","10-8","11-7","12-6","13-5","14-4","15-3","16-2","17-20","18-19","1-10","11-9","12-8","13-7","14-6","15-5","16-4","17-3","18-2","19-20","1-11","12-10","13-9","14-8","15-7","16-6","17-5","18-4","19-3","20-2","1-12","13-11","14-10","15-9","16-8","17-7","18-6","19-5","20-4","2-3","1-13","14-12","15-11","16-10","17-9","18-8","19-7","20-6","2-5","3-4","1-14","15-13","16-12","17-11","18-10","19-9","20-8","2-7","3-6","4-5","1-15","16-14","17-13","18-12","19-11","20-10","2-9","3-8","4-7","5-6","1-16","17-15","18-14","19-13","20-12","2-11","3-10","4-9","5-8","6-7","1-17","18-16","19-15","20-14","2-13","3-12","4-11","5-10","6-9","7-8","1-18","19-17","20-16","2-15","3-14","4-13","5-12","6-11","7-10","8-9","1-19","20-18","2-17","3-16","4-15","5-14","6-13","7-12","8-11","9-10","1-20","2-19","3-18","4-17","5-16","6-15","7-14","8-13","9-12","10-11"],"22":["1-2","3-22","4-21","5-20","6-19","7-18","8-17","9-16","10-15","11-14","12-13","1-3","4-2","5-22","6-21","7-20","8-19","9-18","10-17","11-16","12-15","13-14","1-4","5-3","6-2","7-22","8-21","9-20","10-19","11-18","12-17","13-16","14-15","1-5","6-4","7-3","8-2","9-22","10-21","11-20","12-19","13-18","14-17","15-16","1-6","7-5","8-4","9-3","10-2","11-22","12-21","13-20","14-19","15-18","16-17","1-7","8-6","9-5","10-4","11-3","12-2","13-22","14-21","15-20","16-19","17-18","1-8","9-7","10-6","11-5","12-4","13-3","14-2","15-22","16-21","17-20","18-19","1-9","10-8","11-7","12-6","13-5","14-4","15-3","16-2","17-22","18-21","19-20","1-10","11-9","12-8","13-7","14-6","15-5","16-4","17-3","18-2","19-22","20-21","1-11","12-10","13-9","14-8","15-7","16-6","17-5","18-4","19-3","20-2","21-22","1-12","13-11","14-10","15-9","16-8","17-7","18-6","19-5","20-4","21-3","22-2","1-13","14-12","15-11","16-10","17-9","18-8","19-7","20-6","21-5","22-4","2-3","1-14","15-13","16-12","17-11","18-10","19-9","20-8","21-7","22-6","2-5","3-4","1-15","16-14","17-13","18-12","19-11","20-10","21-9","22-8","2-7","3-6","4-5","1-16","17-15","18-14","19-13","20-12","21-11","22-10","2-9","3-8","4-7","5-6","1-17","18-16","19-15","20-14","21-13","22-12","2-11","3-10","4-9","5-8","6-7","1-18","19-17","20-16","21-15","22-14","2-13","3-12","4-11","5-10","6-9","7-8","1-19","20-18","21-17","22-16","2-15","3-14","4-13","5-12","6-11","7-10","8-9","1-20","21-19","22-18","2-17","3-16","4-15","5-14","6-13","7-12","8-11","9-10","1-21","22-20","2-19","3-18","4-17","5-16","6-15","7-14","8-13","9-12","10-11","1-22","2-21","3-20","4-19","5-18","6-17","7-16","8-15","9-14","10-13","11-12"],"24":["1-2","3-24","4-23","5-22","6-21","7-20","8-19","9-18","10-17","11-16","12-15","13-14","1-3","4-2","5-24","6-23","7-22","8-21","9-20","10-19","11-18","12-17","13-16","14-15","1-4","5-3","6-2","7-24","8-23","9-22","10-21","11-20","12-19","13-18","14-17","15-16","1-5","6-4","7-3","8-2","9-24","10-23","11-22","12-21","13-20","14-19","15-18","16-17","1-6","7-5","8-4","9-3","10-2","11-24","12-23","13-22","14-21","15-20","16-19","17-18","1-7","8-6","9-5","10-4","11-3","12-2","13-24","14-23","15-22","16-21","17-20","18-19","1-8","9-7","10-6","11-5","12-4","13-3","14-2","15-24","16-23","17-22","18-21","19-20","1-9","10-8","11-7","12-6","13-5","14-4","15-3","16-2","17-24","18-23","19-22","20-21","1-10","11-9","12-8","13-7","14-6","15-5","16-4","17-3","18-2","19-24","20-23","21-22","1-11","12-10","13-9","14-8","15-7","16-6","17-5","18-4","19-3","20-2","21-24","22-23","1-12","13-11","14-10","15-9","16-8","17-7","18-6","19-5","20-4","21-3","22-2","23-24","1-13","14-12","15-11","16-10","17-9","18-8","19-7","20-6","21-5","22-4","23-3","24-2","1-14","15-13","16-12","17-11","18-10","19-9","20-8","21-7","22-6","23-5","24-4","2-3","1-15","16-14","17-13","18-12","19-11","20-10","21-9","22-8","23-7","24-6","2-5","3-4","1-16","17-15","18-14","19-13","20-12","21-11","22-10","23-9","24-8","2-7","3-6","4-5","1-17","18-16","19-15","20-14","21-13","22-12","23-11","24-10","2-9","3-8","4-7","5-6","1-18","19-17","20-16","21-15","22-14","23-13","24-12","2-11","3-10","4-9","5-8","6-7","1-19","20-18","21-17","22-16","23-15","24-14","2-13","3-12","4-11","5-10","6-9","7-8","1-20","21-19","22-18","23-17","24-16","2-15","3-14","4-13","5-12","6-11","7-10","8-9","1-21","22-20","23-19","24-18","2-17","3-16","4-15","5-14","6-13","7-12","8-11","9-10","1-22","23-21","24-20","2-19","3-18","4-17","5-16","6-15","7-14","8-13","9-12","10-11","1-23","24-22","2-21","3-20","4-19","5-18","6-17","7-16","8-15","9-14","10-13","11-12","1-24","2-23","3-22","4-21","5-20","6-19","7-18","8-17","9-16","10-15","11-14","12-13"],"26":["1-2","3-26","4-25","5-24","6-23","7-22","8-21","9-20","10-19","11-18","12-17","13-16","14-15","1-3","4-2","5-26","6-25","7-24","8-23","9-22","10-21","11-20","12-19","13-18","14-17","15-16","1-4","5-3","6-2","7-26","8-25","9-24","10-23","11-22","12-21","13-20","14-19","15-18","16-17","1-5","6-4","7-3","8-2","9-26","10-25","11-24","12-23","13-22","14-21","15-20","16-19","17-18","1-6","7-5","8-4","9-3","10-2","11-26","12-25","13-24","14-23","15-22","16-21","17-20","18-19","1-7","8-6","9-5","10-4","11-3","12-2","13-26","14-25","15-24","16-23","17-22","18-21","19-20","1-8","9-7","10-6","11-5","12-4","13-3","14-2","15-26","16-25","17-24","18-23","19-22","20-21","1-9","10-8","11-7","12-6","13-5","14-4","15-3","16-2","17-26","18-25","19-24","20-23","21-22","1-10","11-9","12-8","13-7","14-6","15-5","16-4","17-3","18-2","19-26","20-25","21-24","22-23","1-11","12-10","13-9","14-8","15-7","16-6","17-5","18-4","19-3","20-2","21-26","22-25","23-24","1-12","13-11","14-10","15-9","16-8","17-7","18-6","19-5","20-4","21-3","22-2","23-26","24-25","1-13","14-12","15-11","16-10","17-9","18-8","19-7","20-6","21-5","22-4","23-3","24-2","25-26","1-14","15-13","16-12","17-11","18-10","19-9","20-8","21-7","22-6","23-5","24-4","25-3","26-2","1-15","16-14","17-13","18-12","19-11","20-10","21-9","22-8","23-7","24-6","25-5","26-4","2-3","1-16","17-15","18-14","19-13","20-12","21-11","22-10","23-9","24-8","25-7","26-6","2-5","3-4","1-17","18-16","19-15","20-14","21-13","22-12","23-11","24-10","25-9","26-8","2-7","3-6","4-5","1-18","19-17","20-16","21-15","22-14","23-13","24-12","25-11","26-10","2-9","3-8","4-7","5-6","1-19","20-18","21-17","22-16","23-15","24-14","25-13","26-12","2-11","3-10","4-9","5-8","6-7","1-20","21-19","22-18","23-17","24-16","25-15","26-14","2-13","3-12","4-11","5-10","6-9","7-8","1-21","22-20","23-19","24-18","25-17","26-16","2-15","3-14","4-13","5-12","6-11","7-10","8-9","1-22","23-21","24-20","25-19","26-18","2-17","3-16","4-15","5-14","6-13","7-12","8-11","9-10","1-23","24-22","25-21","26-20","2-19","3-18","4-17","5-16","6-15","7-14","8-13","9-12","10-11","1-24","25-23","26-22","2-21","3-20","4-19","5-18","6-17","7-16","8-15","9-14","10-13","11-12","1-25","26-24","2-23","3-22","4-21","5-20","6-19","7-18","8-17","9-16","10-15","11-14","12-13","1-26","2-25","3-24","4-23","5-22","6-21","7-20","8-19","9-18","10-17","11-16","12-15","13-14"]};
+    const STORAGE_KEY = 'miniTennisMatchTable.v1';
+    const el = id => document.getElementById(id);
+    const teamSelect = el('team-count');
+    const list = el('match-list');
+    let currentTeam = '';
+    let selectedTeam = '';
+    let selectedMatch = null;
+    let selectedButton = null;
+    function validSelection(team, value) {
+      return Array.isArray(MATCHES[team]) && Number.isInteger(value) && value >= 1 && value <= MATCHES[team].length;
+    }
+    function restore() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (saved && typeof saved === 'object') {
+          if (Object.hasOwn(MATCHES, saved.team)) currentTeam = selectedTeam = String(saved.team);
+          const value = Object.hasOwn(saved, 'match') ? saved.match : saved.active?.[currentTeam];
+          if (validSelection(currentTeam, value)) selectedMatch = value;
+          if (Object.hasOwn(saved, 'active')) save();
+        }
+      } catch (_) { el('storageWarning').hidden = false; }
+    }
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({team: selectedTeam, match: selectedMatch}));
+        el('storageWarning').hidden = true;
+      } catch (_) { el('storageWarning').hidden = false; }
+    }
+    function setPressed(button, pressed) {
+      if (!button) return;
+      button.setAttribute('aria-pressed', String(pressed));
+      button.querySelector('.marker').textContent = pressed ? '選択中' : '';
+    }
+    function refreshStatus() {
+      const match = currentTeam === selectedTeam ? selectedMatch : null;
+      const total = MATCHES[currentTeam]?.length || 0;
+      el('current').textContent = match ? `第${match}試合 / ${total}` : `全${total}試合・未選択`;
+      el('jump').disabled = !match;
+      el('clear').disabled = !match;
+    }
+    function selectMatch(index, button) {
+      if (publishShared(currentTeam,index)) return;
+      setPressed(selectedButton, false);
+      selectedTeam = currentTeam;
+      selectedMatch = index;
+      selectedButton = button;
+      setPressed(selectedButton, true);
+      refreshStatus();
+      save();
+    }
+    function scrollToSelected() {
+      if (!selectedButton) return;
+      const top = selectedButton.getBoundingClientRect().top + window.scrollY - el('header').offsetHeight - 12;
+      window.scrollTo({top: Math.max(0,top), behavior:'instant'});
+    }
+    function render(restorePosition = false) {
+      list.replaceChildren();
+      selectedButton = null;
+      const pairs = MATCHES[currentTeam];
+      el('selection').hidden = !pairs;
+      el('table-heading').hidden = !pairs;
+      el('empty').hidden = !!pairs;
+      if (!pairs) return;
+      const fragment = document.createDocumentFragment();
+      pairs.forEach((pair, offset) => {
+        const index = offset + 1;
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'match';
+        button.setAttribute('aria-label', `第${index}試合、${pair.replace('-', ' 対 ')}`);
+        const no = document.createElement('span');
+        no.className = 'match-no';
+        no.textContent = index;
+        const matchup = document.createElement('span');
+        matchup.className = 'pair';
+        matchup.textContent = pair.replace('-', ' − ');
+        const marker = document.createElement('span');
+        marker.className = 'marker';
+        button.append(no,matchup,marker);
+        const selected = currentTeam === selectedTeam && selectedMatch === index;
+        setPressed(button,selected);
+        if (selected) selectedButton = button;
+        button.addEventListener('click', () => selectMatch(index,button));
+        item.append(button);
+        fragment.append(item);
+      });
+      list.append(fragment);
+      refreshStatus();
+      if (restorePosition && selectedButton) requestAnimationFrame(scrollToSelected);
+      else window.scrollTo({top:0,behavior:'instant'});
+    }
+    // Sharing is optional. Load Firebase only on an explicit create/join action.
+    let shared = null, connecting = false, online = false, generation = 0, unsubscribe = [], beforeShare = null;
+    let firebasePromise = null, shareExpiry = null;
+    const ROOM_LIFETIME = 86400000;
+    const sayShare = message => { el('share-status').textContent = message; };
+    function shareUI() {
+      el('share-create').disabled = connecting || !!shared;
+      el('share-join').disabled = connecting || !!shared;
+      el('share-code').disabled = connecting;
+      el('share-code').readOnly = !!shared;
+      el('share-leave').hidden = !shared;
+      el('share-copy').hidden = !shared;
+    }
+    async function firebase() {
+      if (!firebasePromise) firebasePromise = (async () => {
+        const base = 'https://www.gstatic.com/firebasejs/13.5.1/';
+        const [appApi, authApi, dbApi] = await Promise.all([
+          import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')
+        ]);
+        dbApi.forceWebSockets();
+        const app = appApi.initializeApp({
+          apiKey: 'AIzaSyAUU5YD6acsHkdV5dxseC-8kDd6EKubJWE',
+          authDomain: 'minitennistimer.firebaseapp.com',
+          databaseURL: 'https://minitennistimer-default-rtdb.asia-southeast1.firebasedatabase.app',
+          projectId: 'minitennistimer',
+          appId: '1:567893400734:web:97b179db6b77c57dddef8f'
+        });
+        const auth = authApi.initializeAuth(app, {persistence: authApi.browserLocalPersistence});
+        await auth.authStateReady();
+        if (!auth.currentUser) await authApi.signInAnonymously(auth);
+        return {...dbApi, db: dbApi.getDatabase(app)};
+      })().catch(e => { firebasePromise = null; throw e; });
+      return firebasePromise;
+    }
+    function generateRoom() {
+      let s = '';
+      while (s.length < 12) {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        for (const b of bytes) if (b < 250 && s.length < 12) s += String(b % 10);
+      }
+      return s;
+    }
+    function leaveShare(message = '共有を終了しました。') {
+      generation++; connecting = false; online = false; clearTimeout(shareExpiry);
+      unsubscribe.splice(0).forEach(fn => fn());
+      if (shared) shared.api.goOffline(shared.api.db);
+      shared = null;
+      if (beforeShare) {
+        ({currentTeam, selectedTeam, selectedMatch} = beforeShare);
+        beforeShare = null; teamSelect.value = currentTeam; render(true);
+      }
+      el('share-code').value = '';
+      shareUI(); sayShare(message);
+    }
+    function applyShared(data) {
+      const team = String(data.team);
+      if (!Object.hasOwn(MATCHES,team) || (data.match !== 0 && !validSelection(team,data.match))) {
+        leaveShare('共有データが不正です。'); return;
+      }
+      currentTeam = selectedTeam = team;
+      selectedMatch = data.match === 0 ? null : data.match;
+      teamSelect.value = currentTeam;
+      const scroll = window.scrollY;
+      render(!el('match-view').hidden);
+      if (el('match-view').hidden) window.scrollTo({top:scroll,behavior:'instant'});
+      clearTimeout(shareExpiry);
+      shareExpiry = setTimeout(() => leaveShare('共有期限が終了しました。'), Math.max(0, data.createdAt + ROOM_LIFETIME - Date.now()));
+    }
+    async function connectShare(create) {
+      if (connecting || shared) return;
+      const code = create ? generateRoom() : el('share-code').value.replace(/[\s-]/g,'');
+      if (!/^\d{12}$/.test(code)) { sayShare('12桁の共有番号を入力してください。'); return; }
+      if (create && !Object.hasOwn(MATCHES,currentTeam)) { sayShare('先にペア数を選択してください。'); return; }
+      const attempt = ++generation;
+      connecting = true; shareUI(); sayShare('接続中…');
+      let timeout;
+      const limit = new Promise((_,reject) => { timeout = setTimeout(() => reject(new Error('timeout')), 15000); });
+      try {
+        const api = await Promise.race([firebase(),limit]);
+        if (attempt !== generation) return;
+        api.goOnline(api.db);
+        const room = api.ref(api.db,'rooms/' + code);
+        let snapshot;
+        if (create) {
+          await Promise.race([api.set(room,{team:Number(currentTeam),match:currentTeam===selectedTeam ? selectedMatch || 0 : 0,createdAt:api.serverTimestamp()}),limit]);
+        }
+        snapshot = await Promise.race([api.get(room),limit]);
+        if (attempt !== generation) return;
+        const data = snapshot.val();
+        if (!data || typeof data.createdAt !== 'number' || data.createdAt + ROOM_LIFETIME <= Date.now()) throw new Error('expired');
+        beforeShare = {currentTeam,selectedTeam,selectedMatch};
+        shared = {api,room,code}; connecting = false;
+        el('share-code').value = code; shareUI();
+        applyShared(data);
+        if (!shared) return;
+        unsubscribe.push(api.onValue(api.ref(api.db,'.info/connected'), snap => {
+          if (attempt !== generation) return;
+          online = snap.val() === true;
+          sayShare(online ? '共有中：全員が対戦位置を変更できます。' : '通信切断中：接続復帰まで更新できません。');
+        }));
+        unsubscribe.push(api.onValue(room,snap => {
+          if (attempt !== generation) return;
+          const value = snap.val();
+          if (!value) leaveShare('共有が終了しました。');
+          else applyShared(value);
+        }, () => { if (attempt === generation) leaveShare('共有期限切れ、または接続できません。'); }));
+      } catch (_) {
+        if (attempt === generation) leaveShare('共有に接続できません。番号・通信状態をご確認ください。');
+      } finally { clearTimeout(timeout); }
+    }
+    function publishShared(team, match) {
+      if (!shared) return false;
+      if (!online) { sayShare('通信切断中のため変更できません。'); return true; }
+      const session = shared;
+      session.api.update(session.room,{team:Number(team),match:match || 0}).catch(() => {
+        if (shared === session) sayShare('変更を保存できませんでした。通信状態を確認してください。');
+      });
+      return true;
+    }
+    el('share-create').addEventListener('click', () => connectShare(true));
+    el('share-join').addEventListener('click', () => connectShare(false));
+    el('share-leave').addEventListener('click', () => leaveShare());
+    el('share-copy').addEventListener('click', async () => {
+      if (!shared) return;
+      try { await navigator.clipboard.writeText(shared.code); sayShare('共有番号をコピーしました。'); }
+      catch (_) { sayShare('共有番号を長押ししてコピーしてください。'); }
+    });
+    shareUI();
+
+    for (const count of Object.keys(MATCHES).sort((a,b)=>Number(a)-Number(b))) {
+      const option = document.createElement('option');
+      option.value = count;
+      option.textContent = `${count}ペア`;
+      teamSelect.append(option);
+    }
+    restore();
+    teamSelect.value = currentTeam;
+    teamSelect.addEventListener('change', () => { currentTeam = teamSelect.value; render(true); if (Object.hasOwn(MATCHES, currentTeam)) trackUsage('pair_count_' + currentTeam, {pair_count: Number(currentTeam)}); });
+    el('jump').addEventListener('click', scrollToSelected);
+    el('clear').addEventListener('click', () => {
+      if (!selectedButton) return;
+      if (!window.confirm('現在の試合の選択を解除しますか？')) return;
+      if (publishShared(currentTeam,0)) return;
+      setPressed(selectedButton,false);
+      selectedButton = null;
+      selectedMatch = null;
+      refreshStatus();
+      save();
+    });
+    el('year').textContent = new Date().getFullYear();
+    render(false);
+    return { scrollToSelected };
+  })();
+    let activeView = '';
+    let previousMatchScroll = null;
+    function switchView() {
+      const showMatches = location.hash === '#matches';
+      const next = showMatches ? 'matches' : 'timer';
+      if (activeView === next) return;
+      if (activeView === 'matches') previousMatchScroll = window.scrollY;
+      el('timer-view').hidden = showMatches;
+      el('timer-footer').hidden = showMatches;
+      el('match-view').hidden = !showMatches;
+      document.body.classList.toggle('match-mode', showMatches);
+      document.title = showMatches ? 'ミニテニス対戦表' : 'Mini-Tennis Timer';
+      activeView = next;
+      syncWake();
+      trackUsage(showMatches ? 'view_matches' : 'view_timer');
+      requestAnimationFrame(() => {
+        if (activeView !== next) return;
+        window.scrollTo({top: showMatches && previousMatchScroll !== null ? previousMatchScroll : 0, behavior: 'instant'});
+        if (showMatches && previousMatchScroll === null) matchPage.scrollToSelected();
+      });
+    }
+    window.addEventListener('hashchange', switchView);
+    switchView();
+  </script>
+</body>
+</html>
