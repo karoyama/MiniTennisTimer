@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-G8iDq2X00zvsHsOg0ogJY4aBUPJfFaZccEiSh85/eUs=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-1fAHwKqqVnKjUMSwoz0Jfr1eOrcb6PCDnBx327abqsQ=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -172,7 +172,7 @@
         <summary>対戦表を共有</summary>
         <p><label for="share-code">共有番号（6桁）</label> <input id="share-code" type="text" inputmode="numeric" autocomplete="off" maxlength="16" size="14"></p>
         <p><button type="button" class="small" id="share-create">共有開始</button> <button type="button" class="small" id="share-join">参加</button> <button type="button" class="small" id="share-copy" hidden>番号コピー</button> <button type="button" class="small" id="share-leave" hidden>共有終了</button></p>
-        <p id="share-status" role="status">共有番号を知る全員が変更できます（24時間有効）。共有時のみFirebaseに匿名IDと対戦位置を送信します。</p>
+        <p id="share-status" role="status">共有番号を知る全員が変更できます（12時間有効）。共有時のみFirebaseに匿名IDと対戦位置を送信します。</p>
       </details>
       <p class="team-note">ない場合は1つ多いペア数を選択。</p>
       <div class="selection" id="selection" hidden>
@@ -662,7 +662,7 @@
     // Sharing is optional. Load Firebase on create/join or when resuming a saved room.
     let shared = null, connecting = false, connectingMode = '', online = false, generation = 0, unsubscribe = [], beforeShare = null;
     let firebasePromise = null, shareExpiry = null, refreshing = false, refreshFeedbackTimer = null;
-    const ROOM_LIFETIME = 86400000;
+    const ROOM_LIFETIME = 43200000;
     const SHARE_STORAGE_KEY = 'miniTennisShare.v1';
     function readRememberedShare() {
       try {
