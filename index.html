@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-MeSi1/vNW/oB1KedP3mV+H7PMSE9VJYih2o7tvWQkBI=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-MTwjq4zU2RWOBdxwLTArn2U1OLbxRvYt8UoSVM6tNuk='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-K1XFhiwDd2HBWS2eMli5W+EFkV4juK92V/XNWTI19dw=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-IQ/MbtzNi5XsneBwRsqCdqKf06IH8BHwU5NWqcjHDRw='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -75,6 +75,11 @@
     #match-view #current { font-weight: 780; flex: 1; font-variant-numeric: tabular-nums; min-width: 0; }
     #match-view .small { min-height: 40px; font-size: .85rem; font-weight: 700; border: 1px solid #b9c6d3; border-radius: 7px; background: white; color: #20476c; padding: 8px 9px; white-space: nowrap; }
     #match-view .small:disabled { opacity: .45; }
+    #match-view .small[data-busy="true"] { opacity: 1; background: #1769b3; color: white; border-color: #1769b3; }
+    #match-view .small[data-busy="true"]::before { content: ""; display: inline-block; width: .85em; height: .85em; margin-right: .45em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -.08em; animation: share-spin .8s linear infinite; }
+    @keyframes share-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #match-view .small[data-busy="true"]::before { animation: none; } }
+    #match-view #share-status[data-busy="true"] { color: #1769b3; font-weight: bold; }
     #match-view .match-navigation { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     #match-view .match-navigation .small { background: #1769b3; border-color: #1769b3; color: white; }
     #match-view #storageWarning { margin: 8px 0 0; color: #9b281d; font-size: .8rem; }
@@ -649,13 +654,20 @@
       else window.scrollTo({top:0,behavior:'instant'});
     }
     // Sharing is optional. Load Firebase only on an explicit create/join action.
-    let shared = null, connecting = false, online = false, generation = 0, unsubscribe = [], beforeShare = null;
+    let shared = null, connecting = false, connectingMode = '', online = false, generation = 0, unsubscribe = [], beforeShare = null;
     let firebasePromise = null, shareExpiry = null;
     const ROOM_LIFETIME = 86400000;
     const sayShare = message => { el('share-status').textContent = message; };
     function shareUI() {
-      el('share-create').disabled = connecting || !!shared;
-      el('share-join').disabled = connecting || !!shared;
+      for (const [id,mode,label] of [['share-create','create','共有開始'],['share-join','join','参加']]) {
+        const button = el(id);
+        const busy = connecting && connectingMode === mode;
+        button.disabled = connecting || !!shared;
+        button.dataset.busy = String(busy);
+        button.setAttribute('aria-busy', String(busy));
+        button.textContent = busy ? '接続中…' : label;
+      }
+      el('share-status').dataset.busy = String(connecting);
       el('share-code').disabled = connecting;
       el('share-code').readOnly = !!shared;
       el('share-leave').hidden = !shared;
@@ -722,7 +734,10 @@
       if (!/^(?:\d{6}|\d{12})$/.test(code)) { sayShare('6桁の共有番号を入力してください。'); return; }
       if (create && !Object.hasOwn(MATCHES,currentTeam)) { sayShare('先にペア数を選択してください。'); return; }
       const attempt = ++generation;
-      connecting = true; shareUI(); sayShare('接続中…');
+      connecting = true;
+      connectingMode = create ? 'create' : 'join';
+      shareUI();
+      sayShare(create ? '共有番号を発行中… しばらくお待ちください。' : '共有に接続中… しばらくお待ちください。');
       let timeout;
       const limit = new Promise((_,reject) => { timeout = setTimeout(() => reject(new Error('timeout')), 15000); });
       try {
