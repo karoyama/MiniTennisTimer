@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-K1XFhiwDd2HBWS2eMli5W+EFkV4juK92V/XNWTI19dw=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-IQ/MbtzNi5XsneBwRsqCdqKf06IH8BHwU5NWqcjHDRw='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-OJ+QC4Z+r9yk5J5iNVuk6zjF0VrclKnFsgdL08ELzgo=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-NULUhJz8N0bQZdJ01xUf3EIbO9pjGoglz2QEf+5S19Y='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -82,6 +82,9 @@
     #match-view #share-status[data-busy="true"] { color: #1769b3; font-weight: bold; }
     #match-view .match-navigation { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     #match-view .match-navigation .small { background: #1769b3; border-color: #1769b3; color: white; }
+    #match-view .match-navigation[data-sharing="true"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    #match-view #share-refresh { background: #fff; border-color: #1769b3; color: #1769b3; padding-inline: 4px; }
+    #match-view #share-refresh-status { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: #20476c; text-align: center; }
     #match-view #storageWarning { margin: 8px 0 0; color: #9b281d; font-size: .8rem; }
     [hidden] { display: none !important; }
     #match-view .list-heading { display: grid; grid-template-columns: 4.1rem 1fr 4rem; gap: 8px; text-align: center; color: #4c5b6a; font-size: .8rem; font-weight: 700; padding: 11px 10px 5px; }
@@ -175,10 +178,12 @@
         <div id="current" aria-live="polite">未選択</div>
         <button class="small" id="jump" type="button" disabled>選択位置へ</button>
         <button class="small" id="clear" type="button" disabled>選択解除</button>
-        <div class="match-navigation">
+        <div class="match-navigation" id="match-navigation">
           <button class="small" id="match-prev" type="button" disabled>← 戻る</button>
+          <button class="small" id="share-refresh" type="button" hidden>共有更新</button>
           <button class="small" id="match-next" type="button" disabled>進む →</button>
         </div>
+        <p id="share-refresh-status" role="status" hidden></p>
       </div>
       <p id="storageWarning" role="status" hidden>このブラウザでは選択を保存できません。</p>
     </header>
@@ -655,7 +660,7 @@
     }
     // Sharing is optional. Load Firebase only on an explicit create/join action.
     let shared = null, connecting = false, connectingMode = '', online = false, generation = 0, unsubscribe = [], beforeShare = null;
-    let firebasePromise = null, shareExpiry = null;
+    let firebasePromise = null, shareExpiry = null, refreshing = false, refreshFeedbackTimer = null;
     const ROOM_LIFETIME = 86400000;
     const sayShare = message => { el('share-status').textContent = message; };
     function shareUI() {
@@ -672,6 +677,12 @@
       el('share-code').readOnly = !!shared;
       el('share-leave').hidden = !shared;
       el('share-copy').hidden = !shared;
+      el('match-navigation').dataset.sharing = String(!!shared);
+      el('share-refresh').hidden = !shared;
+      el('share-refresh').disabled = refreshing;
+      el('share-refresh').dataset.busy = String(refreshing);
+      el('share-refresh').setAttribute('aria-busy', String(refreshing));
+      el('share-refresh').textContent = refreshing ? '更新中…' : '共有更新';
     }
     async function firebase() {
       if (!firebasePromise) firebasePromise = (async () => {
@@ -704,6 +715,8 @@
     }
     function leaveShare(message = '共有を終了しました。') {
       generation++; connecting = false; online = false; clearTimeout(shareExpiry);
+      refreshing = false; clearTimeout(refreshFeedbackTimer);
+      el('share-refresh-status').hidden = true;
       unsubscribe.splice(0).forEach(fn => fn());
       if (shared) shared.api.goOffline(shared.api.db);
       shared = null;
@@ -783,6 +796,39 @@
         if (attempt === generation) leaveShare('共有に接続できません。番号・通信状態をご確認ください。');
       } finally { clearTimeout(timeout); }
     }
+    function refreshFeedback(message, duration = 0) {
+      clearTimeout(refreshFeedbackTimer);
+      const status = el('share-refresh-status');
+      status.textContent = message;
+      status.hidden = !message;
+      if (duration) refreshFeedbackTimer = setTimeout(() => { status.hidden = true; }, duration);
+    }
+    async function refreshShared() {
+      if (!shared || refreshing) return;
+      if (!online) { refreshFeedback('再接続を待っています。', 4000); return; }
+      const session = shared;
+      refreshing = true; shareUI(); refreshFeedback('共有位置を確認中…');
+      let timeout;
+      try {
+        const snapshot = await Promise.race([
+          session.api.get(session.room),
+          new Promise((_,reject) => { timeout = setTimeout(() => reject(new Error('timeout')), 10000); })
+        ]);
+        if (shared !== session) return;
+        if (!online) throw new Error('offline');
+        const data = snapshot.val();
+        if (!data || typeof data.createdAt !== 'number' || data.createdAt + ROOM_LIFETIME <= Date.now()) {
+          leaveShare('共有期限が終了しました。'); return;
+        }
+        applyShared(data);
+        if (shared === session) refreshFeedback('共有位置を更新しました。', 3000);
+      } catch (_) {
+        if (shared === session) refreshFeedback('更新できません。通信状態を確認してください。', 5000);
+      } finally {
+        clearTimeout(timeout);
+        if (shared === session) { refreshing = false; shareUI(); }
+      }
+    }
     function publishShared(team, match) {
       if (!shared) return false;
       if (!online) { sayShare('通信切断中のため変更できません。'); return true; }
@@ -792,6 +838,7 @@
       });
       return true;
     }
+    el('share-refresh').addEventListener('click', refreshShared);
     el('share-create').addEventListener('click', () => connectShare(true));
     el('share-join').addEventListener('click', () => connectShare(false));
     el('share-leave').addEventListener('click', () => leaveShare());
