@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-3C8BnuaWiZHLEO7IxXY5uYjPXn10H12ZLTjbyFgHG1Q=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-NULUhJz8N0bQZdJ01xUf3EIbO9pjGoglz2QEf+5S19Y='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-nFUfDMCUrSMc+8anOiaxfxSctZZFmNvPQX/z6BHLHeA=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-sFELY8BcUxHOwV82BTerLcBipsh4slUK21vypN0WXRM='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -83,7 +83,8 @@
     #match-view .match-navigation { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     #match-view .match-navigation .small { background: #1769b3; border-color: #1769b3; color: white; }
     #match-view .match-navigation[data-sharing="true"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
-    #match-view #share-refresh { background: #fff; border-color: #1769b3; color: #1769b3; padding-inline: 4px; }
+    #match-view #share-refresh { background: #e8f5eb; border-color: #77b78a; color: #176b32; padding-inline: 4px; }
+    #match-view #share-refresh[data-online="false"] { background: #fff2c6; border-color: #d5ac42; color: #744a00; }
     #match-view #share-refresh-status { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: #20476c; text-align: center; }
     #match-view #storageWarning { margin: 8px 0 0; color: #9b281d; font-size: .8rem; }
     [hidden] { display: none !important; }
@@ -180,7 +181,7 @@
         <button class="small" id="clear" type="button" disabled>選択解除</button>
         <div class="match-navigation" id="match-navigation">
           <button class="small" id="match-prev" type="button" disabled>← 戻る</button>
-          <button class="small" id="share-refresh" type="button" hidden>共有更新</button>
+          <button class="small" id="share-refresh" type="button" title="タップして共有位置を更新" hidden>共有中</button>
           <button class="small" id="match-next" type="button" disabled>進む →</button>
         </div>
         <p id="share-refresh-status" role="status" hidden></p>
@@ -704,7 +705,9 @@
       el('share-refresh').disabled = refreshing;
       el('share-refresh').dataset.busy = String(refreshing);
       el('share-refresh').setAttribute('aria-busy', String(refreshing));
-      el('share-refresh').textContent = refreshing ? '更新中…' : '共有更新';
+      el('share-refresh').dataset.online = String(online);
+      el('share-refresh').textContent = refreshing ? '更新中…' : online ? '共有中' : '再接続中';
+      el('share-refresh').setAttribute('aria-label', refreshing ? '共有位置を更新中' : online ? '共有中（タップして更新）' : '再接続中');
     }
     async function firebase() {
       if (!firebasePromise) firebasePromise = (async () => {
@@ -821,6 +824,7 @@
         unsubscribe.push(api.onValue(api.ref(api.db,'.info/connected'), snap => {
           if (attempt !== generation) return;
           online = snap.val() === true;
+          shareUI();
           sayShare(online
             ? '共有中：全員が対戦位置を変更できます。' + (shareStorageFailed ? '（この端末では共有番号を記憶できません）' : '')
             : '通信切断中：接続復帰まで更新できません。');
