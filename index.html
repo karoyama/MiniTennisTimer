@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-InnTJl/zy401Q5B99Ad/S8veiYQdtlGD+vmDhiQzrCA=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-z08v7WBN8l5v0tI5vBIKfh/L01bPM4YySVTYmbhrxuA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-InnTJl/zy401Q5B99Ad/S8veiYQdtlGD+vmDhiQzrCA=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-teo6RF1NFUxSDbNHIvKTVzQQSJ38FMUA+Rt06f2D2Mg='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -114,12 +114,71 @@
     #match-view #match-alert { font-size: .82rem; color: #9b281d; margin: 7px 0 0; }
     body.match-mode { background: #f4f7fb; }
 
+
+    /* The same native help disclosure is available in either view; no timer events are added. */
+    .help-row { position: relative; display: flex; align-items: center; gap: 8px; }
+    .timer-wrap .help-row { margin-bottom: 14px; }
+    .timer-wrap .help-row .match-link { flex: 1; margin: 0; }
+    #match-view .help-row { margin-top: 8px; }
+    #match-view .help-row #match-wake-switch { flex: 1; min-width: 0; margin: 0; }
+    .app-help { flex: none; text-align: left; }
+    .app-help > summary { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 7px 9px; border: 1px solid #b6cce2; border-radius: 8px; background: #fff; color: #1769b3; font: 700 .85rem/1.2 system-ui, -apple-system, sans-serif; white-space: nowrap; cursor: pointer; list-style: none; }
+    .app-help > summary::-webkit-details-marker { display: none; }
+    .app-help > summary::after { content: "▾"; }
+    .app-help[open] > summary::after { content: "▴"; }
+    .app-help[open] > summary { background: #e8f0fa; }
+    .app-help > summary:focus-visible { outline: 3px solid #f0a400; outline-offset: 2px; }
+    .help-content { position: absolute; z-index: 5; inset-inline: 0; top: calc(100% + 6px); max-height: 56vh; max-height: 56dvh; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; border: 1px solid #b6cce2; border-radius: 9px; background: #fff; color: #17212d; box-shadow: 0 5px 18px #17212d26; font: .9rem/1.6 system-ui, -apple-system, sans-serif; }
+    .help-content h2 { margin: 14px 0 5px; color: #1769b3; font: 750 1rem/1.35 system-ui, -apple-system, sans-serif; }
+    .help-content h2:first-child { margin-top: 0; }
+    .help-content ul, .help-content ol { margin: 0 0 8px; padding-left: 1.35em; }
+    .help-content li + li { margin-top: 4px; }
+    .help-content p { margin: 0 0 8px; }
+    .help-content p:last-child { margin-bottom: 0; }
+    @media (max-height: 460px) { .help-content { max-height: 42vh; } }
   </style>
 </head>
 <body class="text-center">
   <main class="timer-wrap" id="timer-view">
     <h1><span>MINI-TENNIS</span> <span class="timer-word">TIMER</span></h1>
-    <a class="match-link" href="#matches">対戦表を開く →</a>
+    <div class="help-row">
+      <a class="match-link" href="#matches">対戦表を開く →</a>
+      <details class="app-help">
+        <summary>ヘルプ</summary>
+        <div class="help-content">
+          <h2>操作方法</h2>
+          <ul>
+            <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
+            <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。</li>
+            <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると現在の試合が青色になります。「進む」「戻る」でも移動できます。</li>
+            <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
+          </ul>
+          <h2>共有方法</h2>
+          <ol>
+            <li>ペア数を選び、「対戦表を共有」→「共有開始」を押します。</li>
+            <li>発行された6桁の共有番号を「番号コピー」などで参加者に伝えます。</li>
+            <li>参加者は同じ対戦表画面で共有番号を入力し、「参加」を押します。接続完了までお待ちください。</li>
+            <li>共有中は参加者全員が対戦位置を変更できます。「共有中」をタップすると最新の位置を確認できます。</li>
+            <li>共有をやめるときは「対戦表を共有」→「共有終了」を押します。</li>
+          </ol>
+          <p>共有するのはペア数と現在の試合位置だけです。タイマー・音量は共有しません。共有番号は12時間有効で、75分間変更がない場合は自動解除されます。</p>
+          <h2>使用上の注意</h2>
+          <ul>
+            <li>ヘルプの開閉やタイマー・対戦表の画面切り替えでは、タイマーは継続します。</li>
+            <li>タイマー動作中はLINEなどの他のアプリへの切り替えや画面ロックを避けてください。終了音が鳴らないことがあります。</li>
+            <li>対戦表の「画面を常時表示」をONにすると、対応端末では画面の点灯を維持します。電池の消費が増えるため、長時間使用する場合はモバイルバッテリーなどをご用意ください。</li>
+            <li>共有にはインターネット接続が必要です。接続できないときは通信状態と共有番号をご確認ください。</li>
+          </ul>
+          <h2>ホーム画面への追加方法</h2>
+          <p>LINEなどで受け取ったURLは、LINE内のブラウザではなくSafari（iPhone）またはChrome（Android）で開いてください。</p>
+          <ul>
+            <li><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
+            <li><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
+          </ul>
+          <p>追加後は、ホーム画面のアイコンから起動できます。ヘルプを閉じるには、上の「ヘルプ」をもう一度タップしてください。</p>
+        </div>
+      </details>
+    </div>
     <output id="counter" aria-label="残り時間">0:00</output>
     <p id="phase" role="status">停止中</p>
     <p id="timer-return-warning" class="return-warning" role="alert" hidden></p>
@@ -160,10 +219,47 @@
       <p id="match-alert" role="status" hidden></p>
       <p id="match-return-warning" class="return-warning" role="alert" hidden></p>
       <p id="match-browser-note" class="browser-note" hidden>タイマー動作中はLINEなどの他のアプリに切り替えないでください。</p>
-      <button type="button" id="match-wake-switch" role="switch" aria-checked="false" aria-labelledby="match-wake-label">
-        <span id="match-wake-label">画面を常時表示</span>
-        <span class="wake-toggle" aria-hidden="true"><span id="match-wake-value">OFF</span><span class="wake-track"></span></span>
-      </button>
+      <div class="help-row">
+        <button type="button" id="match-wake-switch" role="switch" aria-checked="false" aria-labelledby="match-wake-label">
+          <span id="match-wake-label">画面を常時表示</span>
+          <span class="wake-toggle" aria-hidden="true"><span id="match-wake-value">OFF</span><span class="wake-track"></span></span>
+        </button>
+        <details class="app-help">
+          <summary>ヘルプ</summary>
+          <div class="help-content">
+            <h2>操作方法</h2>
+            <ul>
+              <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
+              <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。</li>
+              <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると現在の試合が青色になります。「進む」「戻る」でも移動できます。</li>
+              <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
+            </ul>
+            <h2>共有方法</h2>
+            <ol>
+              <li>ペア数を選び、「対戦表を共有」→「共有開始」を押します。</li>
+              <li>発行された6桁の共有番号を「番号コピー」などで参加者に伝えます。</li>
+              <li>参加者は同じ対戦表画面で共有番号を入力し、「参加」を押します。接続完了までお待ちください。</li>
+              <li>共有中は参加者全員が対戦位置を変更できます。「共有中」をタップすると最新の位置を確認できます。</li>
+              <li>共有をやめるときは「対戦表を共有」→「共有終了」を押します。</li>
+            </ol>
+            <p>共有するのはペア数と現在の試合位置だけです。タイマー・音量は共有しません。共有番号は12時間有効で、75分間変更がない場合は自動解除されます。</p>
+            <h2>使用上の注意</h2>
+            <ul>
+              <li>ヘルプの開閉やタイマー・対戦表の画面切り替えでは、タイマーは継続します。</li>
+              <li>タイマー動作中はLINEなどの他のアプリへの切り替えや画面ロックを避けてください。終了音が鳴らないことがあります。</li>
+              <li>対戦表の「画面を常時表示」をONにすると、対応端末では画面の点灯を維持します。電池の消費が増えるため、長時間使用する場合はモバイルバッテリーなどをご用意ください。</li>
+              <li>共有にはインターネット接続が必要です。接続できないときは通信状態と共有番号をご確認ください。</li>
+            </ul>
+            <h2>ホーム画面への追加方法</h2>
+            <p>LINEなどで受け取ったURLは、LINE内のブラウザではなくSafari（iPhone）またはChrome（Android）で開いてください。</p>
+            <ul>
+              <li><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
+              <li><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
+            </ul>
+            <p>追加後は、ホーム画面のアイコンから起動できます。ヘルプを閉じるには、上の「ヘルプ」をもう一度タップしてください。</p>
+          </div>
+        </details>
+      </div>
       <div class="selector">
         <label for="team-count">ペア数</label>
         <select id="team-count"><option value="">ペア数を選択</option></select>
