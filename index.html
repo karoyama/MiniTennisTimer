@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-7h7GM32Bf+2HjGR4Wl8MDqkvQiGMD6J275CoNdTEeIY=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-4NccycDaa+IOZsgANKuS+ZvqYyEgtthfh/LQAHxLLJs='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Yzj1YNICKF3azbedA4GePDXW9uWNSNck1on2M4clBF0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-I5y9ZJ7R5nae+/bihSwQzcOLm8SBW9Qy1aG5MTOQ9J4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -138,8 +138,9 @@
     .help-content li + li { margin-top: 4px; }
     .help-content p { margin: 0 0 8px; }
     .help-content p:last-child { margin-bottom: 0; }
-    .help-content .home-install, #match-view .home-install { display: block; width: 100%; min-height: 42px; margin: 5px 0 9px; padding: 8px 12px; background: #1769b3; color: #fff; border: 1px solid #11558e; border-radius: 8px; font: 750 .95rem/1.3 system-ui, -apple-system, sans-serif; cursor: pointer; }
-    .help-content .home-install:focus-visible { outline: 3px solid #f0a400; outline-offset: 2px; }
+    .help-content .help-url-copy, #match-view .help-url-copy { display: block; width: 100%; min-height: 42px; margin: 5px 0 9px; padding: 8px 12px; background: #1769b3; color: #fff; border: 1px solid #11558e; border-radius: 8px; font: 750 .95rem/1.3 system-ui, -apple-system, sans-serif; cursor: pointer; }
+    .help-content .help-url-copy:focus-visible { outline: 3px solid #f0a400; outline-offset: 2px; }
+    .help-url-fallback { width: 100%; box-sizing: border-box; min-height: 38px; margin-bottom: 8px; padding: 6px; border: 1px solid #b6cce2; border-radius: 6px; font-size: .9rem; }
     @media (max-height: 460px) { .help-content { max-height: 42vh; } }
   </style>
 </head>
@@ -175,12 +176,14 @@
             <li>共有にはインターネット接続が必要です。接続できないときは通信状態と共有番号をご確認ください。</li>
           </ul>
           <h2>ホーム画面への追加方法</h2>
-          <button type="button" class="home-install" hidden aria-expanded="false">ホーム画面に追加</button>
-          <div class="home-install-guide">
+          <button type="button" class="help-url-copy">URLをコピー</button>
+          <p class="help-url-status" role="status" hidden></p>
+          <input class="help-url-fallback" aria-label="共有用URL" type="url" readonly hidden value="https://karoyama.github.io/MiniTennisTimer/">
+          <div class="home-add-guide">
             <p>LINEなどで受け取ったURLは、LINE内のブラウザではなくSafari（iPhone）またはChrome（Android）で開いてください。</p>
             <ul>
-              <li data-install-platform="ios"><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
-              <li data-install-platform="android"><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
+              <li><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
+              <li><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
             </ul>
             <p>すでにホーム画面にアイコンがある場合は、追加不要です。追加後は、ホーム画面のアイコンから起動できます。</p>
           </div>
@@ -260,12 +263,14 @@
               <li>共有にはインターネット接続が必要です。接続できないときは通信状態と共有番号をご確認ください。</li>
             </ul>
             <h2>ホーム画面への追加方法</h2>
-            <button type="button" class="home-install" hidden aria-expanded="false">ホーム画面に追加</button>
-            <div class="home-install-guide">
+            <button type="button" class="help-url-copy">URLをコピー</button>
+            <p class="help-url-status" role="status" hidden></p>
+            <input class="help-url-fallback" aria-label="共有用URL" type="url" readonly hidden value="https://karoyama.github.io/MiniTennisTimer/">
+            <div class="home-add-guide">
               <p>LINEなどで受け取ったURLは、LINE内のブラウザではなくSafari（iPhone）またはChrome（Android）で開いてください。</p>
               <ul>
-                <li data-install-platform="ios"><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
-                <li data-install-platform="android"><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
+                <li><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
+                <li><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
               </ul>
               <p>すでにホーム画面にアイコンがある場合は、追加不要です。追加後は、ホーム画面のアイコンから起動できます。</p>
             </div>
@@ -306,61 +311,24 @@
     'use strict';
     const el = id => document.getElementById(id);
     el('copyright-year').textContent = new Date().getFullYear();
-    // Offer a native install prompt when supported; otherwise show device-specific instructions.
-    (() => {
-      const standalone = window.matchMedia('(display-mode: standalone)');
-      const installed = () => navigator.standalone === true || standalone.matches || installedThisSession;
-      const platform = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' :
-        /Android/i.test(navigator.userAgent) ? 'android' : '';
-      let pendingInstall = null, installedThisSession = false, prompting = false;
-      const buttons = [...document.querySelectorAll('.home-install')];
-      function guide(button, expanded, filter = true) {
-        const panel = button.nextElementSibling;
-        panel.hidden = !expanded;
-        button.setAttribute('aria-expanded', String(expanded));
-        panel.querySelectorAll('[data-install-platform]').forEach(item => {
-          item.hidden = filter && !!platform && item.dataset.installPlatform !== platform;
-        });
-      }
-      function refresh() {
-        for (const button of buttons) {
-          button.hidden = installed();
-          guide(button, installed(), false);
-        }
-      }
-      window.addEventListener('beforeinstallprompt', event => {
-        event.preventDefault();
-        pendingInstall = event;
-      });
-      for (const button of buttons) button.addEventListener('click', async () => {
-        if (installed() || prompting) return;
-        if (!pendingInstall || platform === 'ios') {
-          guide(button, true);
-          return;
-        }
-        const prompt = pendingInstall;
-        pendingInstall = null;
-        prompting = true;
+    // Copy the canonical public URL, without a view hash or cache-busting query.
+    document.querySelectorAll('.help-url-copy').forEach(button => {
+      button.addEventListener('click', async () => {
+        const status = button.nextElementSibling;
+        const input = status.nextElementSibling;
+        input.hidden = true;
+        status.hidden = false;
         try {
-          await prompt.prompt();
-          const choice = await prompt.userChoice;
-          if (choice?.outcome === 'accepted') {
-            installedThisSession = true;
-            refresh();
-          } else guide(button, true);
-        } catch (_) { guide(button, true); }
-        finally { prompting = false; }
+          await navigator.clipboard.writeText(input.value);
+          status.textContent = 'URLをコピーしました。';
+        } catch (_) {
+          input.hidden = false;
+          status.textContent = 'URLを長押ししてコピーしてください。';
+          input.focus();
+          input.select();
+        }
       });
-      window.addEventListener('appinstalled', () => {
-        pendingInstall = null;
-        installedThisSession = true;
-        refresh();
-      });
-      if (standalone.addEventListener) standalone.addEventListener('change', refresh);
-      else if (standalone.addListener) standalone.addListener(refresh);
-      refresh();
-    })();
+    });
     // Analytics must never block or interrupt the timer.
     function trackUsage(name, params = {}) {
       try { if (typeof window.gtag === 'function') window.gtag('event', name, params); } catch (_) {}
