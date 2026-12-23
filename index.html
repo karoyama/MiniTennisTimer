@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-NmYWQ/7ws3lDhq3WK2ts2BUiDgqpEnHNd/DNRcJ3vmw=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-teo6RF1NFUxSDbNHIvKTVzQQSJ38FMUA+Rt06f2D2Mg='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Aa/8OzTugHF7dO1skvALn7y6K93rFvM9Wdx6xzouBr8=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-teo6RF1NFUxSDbNHIvKTVzQQSJ38FMUA+Rt06f2D2Mg='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -350,7 +350,14 @@
       if (!r.ok) throw new Error('alarm unavailable');
       return r.arrayBuffer();
     }).catch(() => null);
-    let soundGeneration = 0;
+    let soundGeneration = 0, alarmActive = false;
+    function setAlarmActive(active) {
+      alarmActive = active;
+      syncMatchStop();
+    }
+    function syncMatchStop() {
+      el('match-stop').hidden = phase === 'idle' && !alarmActive;
+    }
 
     function status(id, message, warning = false) {
       el(id).textContent = message;
@@ -458,6 +465,7 @@
     }
     function stopAlarm() {
       soundGeneration++;
+      setAlarmActive(false);
       setTestSoundActive(false);
       if (audioSource) { try { audioSource.stop(); } catch (_) {} audioSource = null; }
       if (fallbackTone) { try { fallbackTone.stop(); } catch (_) {} fallbackTone = null; }
@@ -466,18 +474,21 @@
       stopAlarm();
       const generation = soundGeneration;
       setTestSoundActive(test);
-      const testEnded = () => {
-        if (generation === soundGeneration && test) setTestSoundActive(false);
+      setAlarmActive(true);
+      const alarmEnded = () => {
+        if (generation !== soundGeneration) return;
+        setAlarmActive(false);
+        if (test) setTestSoundActive(false);
       };
       const ready = audioContext?.state === 'running' || await unlockAudio();
       if (generation !== soundGeneration) return;
-      if (!ready) { setTestSoundActive(false); if (phase === 'idle') stopAudioKeepAlive(); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。画面をタップして音を確認してください。', true); return; }
+      if (!ready) { setAlarmActive(false); setTestSoundActive(false); if (phase === 'idle') stopAudioKeepAlive(); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。画面をタップして音を確認してください。', true); return; }
       try {
         if (alarmBuffer) {
           audioSource = audioContext.createBufferSource();
           audioSource.buffer = alarmBuffer;
           audioSource.connect(gain);
-          if (test) audioSource.addEventListener('ended', testEnded, {once: true});
+          audioSource.addEventListener('ended', alarmEnded, {once: true});
           audioSource.start();
         } else {
           const osc = audioContext.createOscillator();
@@ -494,13 +505,13 @@
             envelope.gain.linearRampToValueAtTime(0, t + 0.35);
           }
           osc.connect(envelope).connect(gain);
-          if (test) osc.addEventListener('ended', testEnded, {once: true});
+          osc.addEventListener('ended', alarmEnded, {once: true});
           osc.start(now);
           osc.stop(now + 1.4);
           fallbackTone = osc;
           status('sound-status', '予備の終了音を使用します。');
         }
-      } catch (_) { setTestSoundActive(false); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。', true); }
+      } catch (_) { setAlarmActive(false); setTestSoundActive(false); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。', true); }
       finally { if (phase === 'idle') stopAudioKeepAlive(); }
     }
     el('sound-test').addEventListener('click', () => {
@@ -589,7 +600,7 @@
       el('match-counter').textContent = el('counter').textContent;
       el('match-phase').textContent = phase === 'play' ? (repeat ? 'リピート中' : '計測中') : phase === 'interval' ? '休憩中' : '停止中';
       el('match-clock').dataset.phase = phase;
-      el('match-stop').hidden = phase === 'idle';
+      syncMatchStop();
       el('match-browser-note').hidden = phase === 'idle';
     }
     function stopTimer(cancelSound = true, clearStorage = true) {
