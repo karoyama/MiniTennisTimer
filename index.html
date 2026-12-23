@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-InnTJl/zy401Q5B99Ad/S8veiYQdtlGD+vmDhiQzrCA=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-teo6RF1NFUxSDbNHIvKTVzQQSJ38FMUA+Rt06f2D2Mg='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-lVJc9C8jFGXkDrP1ihWKxn2lzKHcLtJYugNtn0xsR14=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-teo6RF1NFUxSDbNHIvKTVzQQSJ38FMUA+Rt06f2D2Mg='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -149,7 +149,7 @@
           <h2>操作方法</h2>
           <ul>
             <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
-            <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。</li>
+            <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。試聴中は「試聴を停止」で止められます。</li>
             <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると現在の試合が青色になります。「進む」「戻る」でも移動できます。</li>
             <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
           </ul>
@@ -230,7 +230,7 @@
             <h2>操作方法</h2>
             <ul>
               <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
-              <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。</li>
+              <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。試聴中は「試聴を停止」で止められます。</li>
               <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると現在の試合が青色になります。「進む」「戻る」でも移動できます。</li>
               <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
             </ul>
@@ -451,22 +451,33 @@
         return Promise.resolve(false);
       }
     }
+    let testSoundActive = false;
+    function setTestSoundActive(active) {
+      testSoundActive = active;
+      el('sound-test').textContent = active ? '試聴を停止' : '終了音を試す';
+    }
     function stopAlarm() {
       soundGeneration++;
+      setTestSoundActive(false);
       if (audioSource) { try { audioSource.stop(); } catch (_) {} audioSource = null; }
       if (fallbackTone) { try { fallbackTone.stop(); } catch (_) {} fallbackTone = null; }
     }
-    async function playAlarm() {
+    async function playAlarm(test = false) {
       stopAlarm();
       const generation = soundGeneration;
+      setTestSoundActive(test);
+      const testEnded = () => {
+        if (generation === soundGeneration && test) setTestSoundActive(false);
+      };
       const ready = audioContext?.state === 'running' || await unlockAudio();
       if (generation !== soundGeneration) return;
-      if (!ready) { if (phase === 'idle') stopAudioKeepAlive(); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。画面をタップして音を確認してください。', true); return; }
+      if (!ready) { setTestSoundActive(false); if (phase === 'idle') stopAudioKeepAlive(); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。画面をタップして音を確認してください。', true); return; }
       try {
         if (alarmBuffer) {
           audioSource = audioContext.createBufferSource();
           audioSource.buffer = alarmBuffer;
           audioSource.connect(gain);
+          if (test) audioSource.addEventListener('ended', testEnded, {once: true});
           audioSource.start();
         } else {
           const osc = audioContext.createOscillator();
@@ -483,15 +494,20 @@
             envelope.gain.linearRampToValueAtTime(0, t + 0.35);
           }
           osc.connect(envelope).connect(gain);
+          if (test) osc.addEventListener('ended', testEnded, {once: true});
           osc.start(now);
           osc.stop(now + 1.4);
           fallbackTone = osc;
           status('sound-status', '予備の終了音を使用します。');
         }
-      } catch (_) { audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。', true); }
+      } catch (_) { setTestSoundActive(false); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。', true); }
       finally { if (phase === 'idle') stopAudioKeepAlive(); }
     }
-    el('sound-test').addEventListener('click', () => { rebuildAudioContext(); playAlarm(); });
+    el('sound-test').addEventListener('click', () => {
+      if (testSoundActive) { stopAlarm(); return; }
+      rebuildAudioContext();
+      playAlarm(true);
+    });
 
     function wantsWake() {
       return !pageSuspended && !document.hidden &&
