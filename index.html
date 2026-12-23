@@ -175,7 +175,7 @@
             <li><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
             <li><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
           </ul>
-          <p>追加後は、ホーム画面のアイコンから起動できます。ヘルプを閉じるには、上の「ヘルプ」をもう一度タップしてください。</p>
+          <p>追加後は、ホーム画面のアイコンから起動できます。ヘルプを閉じるには、上の「ヘルプ」をもう一度タップしてください。画面を切り替えると自動で閉じます。</p>
         </div>
       </details>
     </div>
@@ -256,7 +256,7 @@
               <li><strong>iPhone：</strong> Safariの共有ボタン →「ホーム画面に追加」→「追加」。</li>
               <li><strong>Android：</strong> Chromeのメニュー（︙）→「ホーム画面に追加」（または「アプリをインストール」）→追加。</li>
             </ul>
-            <p>追加後は、ホーム画面のアイコンから起動できます。ヘルプを閉じるには、上の「ヘルプ」をもう一度タップしてください。</p>
+            <p>追加後は、ホーム画面のアイコンから起動できます。ヘルプを閉じるには、上の「ヘルプ」をもう一度タップしてください。画面を切り替えると自動で閉じます。</p>
           </div>
         </details>
       </div>
@@ -1266,6 +1266,7 @@
       const next = showMatches ? 'matches' : 'timer';
       if (activeView === next) return;
       if (activeView === 'matches') previousMatchScroll = window.scrollY;
+      document.querySelectorAll('.app-help[open]').forEach(help => { help.open = false; });
       el('timer-view').hidden = showMatches;
       el('timer-footer').hidden = showMatches;
       el('match-view').hidden = !showMatches;
