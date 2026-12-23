@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Aa/8OzTugHF7dO1skvALn7y6K93rFvM9Wdx6xzouBr8=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-NeQwennTCrKLgRqbWmsfT8l0EQ3CV9QvZcuVQ1hc4sQ='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-y2Mi4hlQQ7gAKCdoIyt/c/8syO/9Ehswmk2qSJegftk=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-s6qM8qtAbGWjyPC9ZHIcx8jY3HtrBjWGGCFKTN9tSe4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -96,6 +96,9 @@
     #match-view .marker { font-size: .8rem; font-weight: 750; }
     #match-view .match[aria-pressed="true"] { background: #1769b3; color: #fff; border-color: #0e4c83; box-shadow: 0 2px 5px #114e8a26; }
     #match-view .match[aria-pressed="true"] .match-no { color: #e1ecfa; }
+    #match-view .match[data-match-state="previous"] { background: #e9edf1; color: #465460; border-color: #c4cdd7; }
+    #match-view .match[data-match-state="next"] { background: #fff0d5; color: #704700; border-color: #e9bb70; }
+    #match-view .match[data-match-state="next"] .match-no { color: #704700; }
     #match-view .match:focus-visible, #match-view button:focus-visible, #match-view a:focus-visible, #match-view select:focus-visible { outline: 3px solid #f0a400; outline-offset: 2px; }
     #match-view #empty { margin: 32px 0; text-align: center; color: #536477; }
     #match-view footer { text-align: center; color: #64748b; font-size: .8rem; margin-top: 22px; }
@@ -150,7 +153,7 @@
           <ul>
             <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
             <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。試聴中は「試聴を停止」で止められます。</li>
-            <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると現在の試合が青色になります。「進む」「戻る」でも移動できます。</li>
+            <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると試合中は青、前試合はグレー、次試合は薄いオレンジになります。「進む」「戻る」でも移動できます。</li>
             <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
           </ul>
           <h2>共有方法</h2>
@@ -231,7 +234,7 @@
             <ul>
               <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
               <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。試聴中は「試聴を停止」で止められます。</li>
-              <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると現在の試合が青色になります。「進む」「戻る」でも移動できます。</li>
+              <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると試合中は青、前試合はグレー、次試合は薄いオレンジになります。「進む」「戻る」でも移動できます。</li>
               <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
             </ul>
             <h2>共有方法</h2>
@@ -822,14 +825,23 @@
         el('storageWarning').hidden = true;
       } catch (_) { el('storageWarning').hidden = false; }
     }
-    function setPressed(button, pressed) {
-      if (!button) return;
-      button.setAttribute('aria-pressed', String(pressed));
-      button.querySelector('.marker').textContent = pressed ? '選択中' : '';
+    function refreshMatchHighlights(match) {
+      for (let i = 0; i < list.children.length; i++) {
+        const index = i + 1;
+        const button = list.children[i].querySelector('.match');
+        if (!button) continue;
+        const state = match === null ? '' : index === match ? 'current' : index === match - 1 ? 'previous' : index === match + 1 ? 'next' : '';
+        const label = state === 'current' ? '試合中' : state === 'previous' ? '前試合' : state === 'next' ? '次試合' : '';
+        button.dataset.matchState = state;
+        button.setAttribute('aria-pressed', String(state === 'current'));
+        button.querySelector('.marker').textContent = label;
+        button.setAttribute('aria-label', `第${index}試合、${MATCHES[currentTeam][i].replace('-', ' 対 ')}${label ? '、' + label : ''}`);
+      }
     }
     function refreshStatus() {
       const match = currentTeam === selectedTeam ? selectedMatch : null;
       const total = MATCHES[currentTeam]?.length || 0;
+      refreshMatchHighlights(match);
       el('current').textContent = match ? `第${match}試合 / ${total}` : `全${total}試合・未選択`;
       el('jump').disabled = !match;
       el('clear').disabled = !match;
@@ -838,11 +850,9 @@
     }
     function selectMatch(index, button) {
       if (publishShared(currentTeam,index)) return;
-      setPressed(selectedButton, false);
       selectedTeam = currentTeam;
       selectedMatch = index;
       selectedButton = button;
-      setPressed(selectedButton, true);
       refreshStatus();
       save();
     }
@@ -857,7 +867,8 @@
     }
     function scrollToSelected() {
       if (!selectedButton) return;
-      const top = selectedButton.getBoundingClientRect().top + window.scrollY - el('header').offsetHeight - 12;
+      const anchor = selectedButton.closest('li')?.previousElementSibling?.querySelector('.match') || selectedButton;
+      const top = anchor.getBoundingClientRect().top + window.scrollY - el('header').offsetHeight - 12;
       window.scrollTo({top: Math.max(0,top), behavior:'instant'});
     }
     function render(restorePosition = false) {
@@ -886,7 +897,6 @@
         marker.className = 'marker';
         button.append(no,matchup,marker);
         const selected = currentTeam === selectedTeam && selectedMatch === index;
-        setPressed(button,selected);
         if (selected) selectedButton = button;
         button.addEventListener('click', () => selectMatch(index,button));
         item.append(button);
@@ -1260,7 +1270,6 @@
       if (!selectedButton) return;
       if (!window.confirm('現在の試合の選択を解除しますか？')) return;
       if (publishShared(currentTeam,0)) return;
-      setPressed(selectedButton,false);
       selectedButton = null;
       selectedMatch = null;
       refreshStatus();
