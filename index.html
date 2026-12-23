@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-y2Mi4hlQQ7gAKCdoIyt/c/8syO/9Ehswmk2qSJegftk=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-s6qM8qtAbGWjyPC9ZHIcx8jY3HtrBjWGGCFKTN9tSe4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-b0P1YDrAy7/1MIJ6oY7FhPMLvQZXYHqNapPHEzUNF5Q=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-s6qM8qtAbGWjyPC9ZHIcx8jY3HtrBjWGGCFKTN9tSe4='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -514,6 +514,7 @@
           fallbackTone = osc;
           status('sound-status', '予備の終了音を使用します。');
         }
+        if (test && !document.hidden) showReturnWarning();
       } catch (_) { setAlarmActive(false); setTestSoundActive(false); audioNeedsReset = true; status('sound-status', '終了音を再生できませんでした。', true); }
       finally { if (phase === 'idle') stopAudioKeepAlive(); }
     }
