@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Yzj1YNICKF3azbedA4GePDXW9uWNSNck1on2M4clBF0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-uVcUpY/ckSMKdSgUVtL81hPNlR5V1S81npzAn3HXtbU='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Yzj1YNICKF3azbedA4GePDXW9uWNSNck1on2M4clBF0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-ds2FtBIYCiipWQBKPRWXhAOtTWnym5j+zc6Qq+YslBA='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -34,6 +34,7 @@
     #phase { font-size: 1.15rem; font-weight: bold; margin: 10px 0; min-height: 1.6em; }
     .timer-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .timer-buttons button { min-height: 56px; white-space: normal; }
+    #timer-view button { touch-action: manipulation; }
     #reset { grid-column: 1 / -1; }
     .timer-buttons .timer-once { background: #1769b3; border-color: #1769b3; color: #fff; }
     .timer-buttons .timer-once:hover, .timer-buttons .timer-once:active { background: #11558e; border-color: #11558e; color: #fff; }
