@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Yzj1YNICKF3azbedA4GePDXW9uWNSNck1on2M4clBF0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-+wq5bxfl1JmkENJZjVhsgB4XKa9UxIOYxpjhziu79Tk='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Yzj1YNICKF3azbedA4GePDXW9uWNSNck1on2M4clBF0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-n4WrXv7ni/ylo5c53XjYyhKw0k+GTi0VoIU4qz2A88c='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -22,6 +22,8 @@
   <link rel="icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="apple-touch-icon-180x180.png">
   <style>
+    /* Disable double-tap zoom, while retaining pinch zoom and scrolling. */
+    html, body, .help-content { touch-action: manipulation; }
     .timer-wrap { max-width: 540px; margin: auto; padding: 16px; }
     .timer-wrap h1 { display: block; font-family: system-ui, -apple-system, sans-serif; font-size: clamp(1.65rem, 6.4vw, 2.65rem); font-weight: 850; font-style: italic; line-height: 1.05; letter-spacing: -.045em; margin: 4px 0 18px; color: #17212d; padding-bottom: 13px; border-bottom: 3px solid #1769b3; }
     .match-link { display: block; margin: 0 0 14px; padding: 8px 12px; background: #e8f0fa; border: 1px solid #b6cce2; border-radius: 8px; color: #1769b3; text-decoration: none; font-weight: bold; }
