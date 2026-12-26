@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- CSP: recalculate the SHA-256 hashes below whenever an inline script or style changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-Yzj1YNICKF3azbedA4GePDXW9uWNSNck1on2M4clBF0=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-n4WrXv7ni/ylo5c53XjYyhKw0k+GTi0VoIU4qz2A88c='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-BKKYsIgh3Hw2Kuj5YrwV/JS3bMBM8wrx7ggTLNkfsT8=' 'sha256-9KYGkNKvq2mG+BAaKUUpveIYjOUUJ3EZJZ2LlexVido=' https://www.googletagmanager.com https://www.gstatic.com; style-src 'self' 'sha256-OByFbr0Yzvq9wCfykgOoluA7umtQ9djWlEev4uEVSZ0='; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.jp; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.jp https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://www.googletagmanager.com; font-src 'self' data:; media-src 'self'; worker-src 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini-Tennis Timer</title>
   <!-- Google Analytics 4: direct Google tag, no GTM container. -->
@@ -94,7 +94,8 @@
     [hidden] { display: none !important; }
     #match-view .list-heading { display: grid; grid-template-columns: 4.1rem 1fr 4rem; gap: 8px; text-align: center; color: #4c5b6a; font-size: .8rem; font-weight: 700; padding: 11px 10px 5px; }
     #match-view .match-list { display: flex; flex-direction: column; gap: 7px; padding: 0; margin: 0; list-style: none; }
-    #match-view .match { width: 100%; display: grid; grid-template-columns: 4.1rem 1fr 4rem; align-items: center; gap: 8px; min-height: 53px; padding: 8px 10px; border: 1px solid #d5dfe9; border-radius: 9px; background: #fff; color: #17212d; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    #match-view .match { width: 100%; display: grid; grid-template-columns: 4.1rem 1fr 4rem; align-items: center; gap: 8px; min-height: 53px; padding: 8px 10px; border: 1px solid #d5dfe9; border-radius: 9px; background: #fff; color: #17212d; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    #match-view .match[data-hold-ready="true"] { outline: 3px solid #f0a400; outline-offset: -3px; }
     #match-view .match-no { font-size: 1rem; font-weight: 700; color: #617081; }
     #match-view .pair { font-weight: 800; font-size: 1.45rem; line-height: 1.2; letter-spacing: .04em; }
     #match-view .marker { font-size: .8rem; font-weight: 750; }
@@ -169,7 +170,7 @@
           <ul>
             <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
             <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。試聴中は「試聴を停止」で止められます。</li>
-            <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると試合中は青、前試合はグレー、次試合は薄いオレンジになります。「進む」「戻る」でも移動できます。</li>
+            <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合を0.5秒以上長押しして離すと選択できます。試合中は青、前試合はグレー、次試合は薄いオレンジです。「進む」「戻る」は通常のタップで移動できます。</li>
             <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
           </ul>
           <h2>共有方法</h2>
@@ -263,7 +264,7 @@
             <ul>
               <li>「1分」「5分」で計測を開始します。リピートは終了音の後、10秒休憩して次の計測を開始します。</li>
               <li>「リセット / 停止」で計測を終了します。使用前に「終了音を試す」で音量を確認してください。試聴中は「試聴を停止」で止められます。</li>
-              <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合をタップすると試合中は青、前試合はグレー、次試合は薄いオレンジになります。「進む」「戻る」でも移動できます。</li>
+              <li>「対戦表を開く」で対戦表を表示します。ペア数を選び、試合を0.5秒以上長押しして離すと選択できます。試合中は青、前試合はグレー、次試合は薄いオレンジです。「進む」「戻る」は通常のタップで移動できます。</li>
               <li>「選択位置へ」で現在の試合を表示し、「選択解除」で選択を解除します。対戦表でもタイマーは継続し、上部の「停止」で止められます。</li>
             </ul>
             <h2>共有方法</h2>
@@ -330,7 +331,7 @@
       <p id="storageWarning" role="status" hidden>このブラウザでは選択を保存できません。</p>
     </header>
     <p id="empty">ペア数を選択してください。</p>
-    <div id="table-heading" class="list-heading" hidden><span>試合番号</span><span>対戦ペア</span><span>状態</span></div>
+    <div id="table-heading" class="list-heading" hidden><span>試合番号</span><span>対戦ペア（長押し）</span><span>状態</span></div>
     <ol class="match-list" id="match-list" aria-label="対戦一覧"></ol>
     <footer>Copyright © <span id="year"></span> STG YK<p class="analytics-note"><a href="privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></p></footer>
   </main>
@@ -917,6 +918,45 @@
       refreshStatus();
       save();
     }
+    // Select a row only after a stationary 500 ms hold and release.
+    // Pointer cancellation or a scroll gesture must never change the shared position.
+    function bindMatchHold(button, index) {
+      const HOLD_MS = 500, MOVE_LIMIT = 10;
+      let press = null, readyTimer = null;
+      function reset() {
+        clearTimeout(readyTimer);
+        readyTimer = null;
+        press = null;
+        delete button.dataset.holdReady;
+      }
+      function moved(event) {
+        return Math.hypot(event.clientX - press.x, event.clientY - press.y) > MOVE_LIMIT;
+      }
+      button.addEventListener('pointerdown', event => {
+        reset();
+        if (!event.isPrimary || event.button !== 0) return;
+        press = {id: event.pointerId, x: event.clientX, y: event.clientY, start: performance.now()};
+        readyTimer = setTimeout(() => {
+          if (press && button.isConnected) button.dataset.holdReady = 'true';
+        }, HOLD_MS);
+      });
+      button.addEventListener('pointermove', event => {
+        if (press && event.pointerId === press.id && moved(event)) reset();
+      });
+      button.addEventListener('pointerup', event => {
+        if (!press || event.pointerId !== press.id) return;
+        const confirmed = !moved(event) && performance.now() - press.start >= HOLD_MS && button.isConnected;
+        reset();
+        if (confirmed) selectMatch(index, button);
+      });
+      button.addEventListener('pointercancel', reset);
+      button.addEventListener('pointerleave', reset);
+      button.addEventListener('contextmenu', event => event.preventDefault());
+      // Keep keyboard and assistive-technology activation available; ignore ordinary pointer clicks.
+      button.addEventListener('click', event => {
+        if (event.detail === 0 && !event.pointerType && button.isConnected) selectMatch(index, button);
+      });
+    }
     function moveMatch(step) {
       const current = currentTeam === selectedTeam ? selectedMatch : null;
       const target = (current || 0) + step;
@@ -959,7 +999,7 @@
         button.append(no,matchup,marker);
         const selected = currentTeam === selectedTeam && selectedMatch === index;
         if (selected) selectedButton = button;
-        button.addEventListener('click', () => selectMatch(index,button));
+        bindMatchHold(button, index);
         item.append(button);
         fragment.append(item);
       });
